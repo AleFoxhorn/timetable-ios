@@ -83,6 +83,7 @@ struct CreateANewCourseView: View {
     let currentWeek: Int
     let initialCourse: Course?
     let onSave: (Course) -> Void
+    let onValidate: (Course) -> String?
 
     @State private var draft: CourseDraft
     @State private var expandedSection: ExpandedEditorSection?
@@ -93,12 +94,14 @@ struct CreateANewCourseView: View {
         mode: CourseEditorMode,
         currentWeek: Int,
         initialCourse: Course? = nil,
-        onSave: @escaping (Course) -> Void
+        onSave: @escaping (Course) -> Void,
+        onValidate: @escaping (Course) -> String? = { _ in nil }
     ) {
         self.mode = mode
         self.currentWeek = currentWeek
         self.initialCourse = initialCourse
         self.onSave = onSave
+        self.onValidate = onValidate
         _draft = State(initialValue: initialCourse.map(CourseDraft.init(course:)) ?? CourseDraft())
     }
 
@@ -138,7 +141,9 @@ struct CreateANewCourseView: View {
                                     ? .v6_pickerTop(label: "课程时段", selectedValue: draft.selectedTimeSummary == "未选择" ? nil : draft.selectedTimeSummary)
                                     : .v4_pickerRound(label: "课程时段", selectedValue: draft.selectedTimeSummary == "未选择" ? nil : draft.selectedTimeSummary)
                             ) {
-                                expandedSection = expandedSection == .time ? nil : .time
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    expandedSection = expandedSection == .time ? nil : .time
+                                }
                             }
 
                             if expandedSection == .time {
@@ -155,7 +160,9 @@ struct CreateANewCourseView: View {
                                     ? .v6_pickerTop(label: "课程周期", selectedValue: draft.selectedCycleSummary == "未选择" ? nil : draft.selectedCycleSummary)
                                     : .v4_pickerRound(label: "课程周期", selectedValue: draft.selectedCycleSummary == "未选择" ? nil : draft.selectedCycleSummary)
                             ) {
-                                expandedSection = expandedSection == .cycle ? nil : .cycle
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    expandedSection = expandedSection == .cycle ? nil : .cycle
+                                }
                             }
 
                             if expandedSection == .cycle {
@@ -179,6 +186,9 @@ struct CreateANewCourseView: View {
                         onCancel: { showUnsavedDialog = false },
                         onConfirmExit: {
                             showUnsavedDialog = false
+                            UIView.performWithoutAnimation {
+                                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                            }
                             dismiss()
                         }
                     )
@@ -196,6 +206,9 @@ struct CreateANewCourseView: View {
         if hasUnsavedChanges {
             showUnsavedDialog = true
         } else {
+            UIView.performWithoutAnimation {
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            }
             dismiss()
         }
     }
@@ -210,6 +223,12 @@ struct CreateANewCourseView: View {
             showReminder("请选择课程时段！")
             return
         }
+
+        if let message = onValidate(course) {
+            showReminder(message)
+            return
+        }
+
         onSave(course)
         dismiss()
     }

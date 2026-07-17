@@ -54,6 +54,7 @@ struct CircleIconButton: View {
                 .resizable()
                 .renderingMode(.original)
                 .frame(width: 27, height: 33)
+                .offset(y: 3)
 
         case .createSchedule:
             Image("addnewschadulebutton")

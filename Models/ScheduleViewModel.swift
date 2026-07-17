@@ -305,7 +305,24 @@ import Foundation
             return "时间冲突"
         }
 
-        if hasConflict(withCoursesFor: event) || hasConflict(withEventsFor: event, excluding: eventID) {
+        if hasConflict(withEventsFor: event, excluding: eventID) {
+            return "时间冲突"
+        }
+
+        return nil
+    }
+
+    func validationMessage(for course: Course, excluding courseID: UUID? = nil) -> String? {
+        let trimmedName = course.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty else {
+            return "请输入课程/事项名称"
+        }
+
+        guard course.startSlot <= course.endSlot else {
+            return "时间冲突"
+        }
+
+        if hasConflict(withCoursesFor: course, excluding: courseID) {
             return "时间冲突"
         }
 
@@ -577,22 +594,6 @@ import Foundation
         return lhs.endMinutes < rhs.endMinutes
     }
 
-    private func hasConflict(withCoursesFor event: ScheduleEvent) -> Bool {
-        courses.contains { course in
-            let sharedWeeks = Set(course.weeks).intersection(event.weeks)
-            guard !sharedWeeks.isEmpty, course.weekday == event.weekday else { return false }
-
-            let courseStart = startMinutes(for: course.startSlot)
-            let courseEnd = endMinutes(for: course.endSlot)
-            return ScheduleEvent.overlaps(
-                startMinutes: event.startMinutes,
-                endMinutes: event.endMinutes,
-                otherStartMinutes: courseStart,
-                otherEndMinutes: courseEnd
-            )
-        }
-    }
-
     private func hasConflict(withEventsFor event: ScheduleEvent, excluding eventID: UUID?) -> Bool {
         events.contains { existingEvent in
             guard existingEvent.id != eventID else { return false }
@@ -605,6 +606,16 @@ import Foundation
                 otherStartMinutes: existingEvent.startMinutes,
                 otherEndMinutes: existingEvent.endMinutes
             )
+        }
+    }
+
+    private func hasConflict(withCoursesFor course: Course, excluding courseID: UUID?) -> Bool {
+        courses.contains { existingCourse in
+            guard existingCourse.id != courseID else { return false }
+            let sharedWeeks = Set(existingCourse.weeks).intersection(course.weeks)
+            guard !sharedWeeks.isEmpty, existingCourse.weekday == course.weekday else { return false }
+
+            return max(existingCourse.startSlot, course.startSlot) <= min(existingCourse.endSlot, course.endSlot)
         }
     }
 

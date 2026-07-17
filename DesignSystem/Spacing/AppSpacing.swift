@@ -45,8 +45,8 @@ enum AppSpacing {
     /// `edittaskblank` 新增入口行高度
     static let taskAddRowHeight: CGFloat = 46
 
-    /// `edittaskblank` 空白行宽度
-    static let taskAddRowWidth: CGFloat = 220
+    /// `edittaskblank` 空白行宽度，需要与任务浮层内层宽度一致以贴齐右边缘
+    static let taskAddRowWidth: CGFloat = 222
 
     /// 任务文本左内边距
     static let taskTextLeading: CGFloat = 17

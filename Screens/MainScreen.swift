@@ -1,10 +1,87 @@
 import SwiftUI
 import Observation
 
+struct MainViewShell<HeaderContent: View, BodyContent: View>: View {
+    let showsHeader: Bool
+    let header: () -> HeaderContent
+    let bodyContent: () -> BodyContent
+
+    init(
+        showsHeader: Bool = true,
+        @ViewBuilder header: @escaping () -> HeaderContent,
+        @ViewBuilder bodyContent: @escaping () -> BodyContent
+    ) {
+        self.showsHeader = showsHeader
+        self.header = header
+        self.bodyContent = bodyContent
+    }
+
+    var body: some View {
+        ZStack {
+            AppColors.screenBackground.ignoresSafeArea()
+
+            VStack(alignment: .leading, spacing: 0) {
+                if showsHeader {
+                    header()
+                        .padding(.top, AppSpacing.semesterScreenTopPadding)
+                        .frame(width: 393, alignment: .leading)
+                }
+
+                bodyContent()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .ignoresSafeArea(.keyboard)
+    }
+}
+
+struct MainScheduleBody<BoardContent: View>: View {
+    let leftAxisWidth: CGFloat
+    let scheduleAreaHeight: CGFloat
+    @ViewBuilder let boardContent: () -> BoardContent
+    let toggleMode: DisplayMode
+    let onToggle: () -> Void
+    let onAdd: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 0) {
+                TimeAxis(times: MockData.times)
+                    .frame(width: leftAxisWidth, height: scheduleAreaHeight)
+                boardContent()
+            }
+            .frame(width: 378, height: scheduleAreaHeight)
+
+            HStack(spacing: 0) {
+                Color.clear.frame(width: leftAxisWidth)
+                BottomToggleBar(
+                    mode: toggleMode,
+                    onToggle: onToggle,
+                    onAdd: onAdd
+                )
+            }
+            .frame(width: 378, height: 55)
+            .padding(.top, 15)
+        }
+        .frame(width: 378, height: scheduleAreaHeight + 70, alignment: .topLeading)
+    }
+}
+
 struct MainScreen: View {
-    @State private var scheduleViewModel = ScheduleViewModel()
-    @State private var timetableViewModel = TimetableViewModel()
+    @State private var scheduleViewModel: ScheduleViewModel
+    @State private var timetableViewModel: TimetableViewModel
     @State private var path: [TimetableRoute] = []
+
+    init() {
+        let timetable = TimetableViewModel()
+        let schedule = ScheduleViewModel()
+        if let config = timetable.activeConfig {
+            schedule.applyTimetableConfig(config)
+        }
+        _timetableViewModel = State(initialValue: timetable)
+        _scheduleViewModel = State(initialValue: schedule)
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -34,7 +111,9 @@ struct MainScreen: View {
                     }
                 }
         }
-        .onAppear(perform: syncScheduleWithTimetable)
+        .background(AppColors.screenBackground)
+        .ignoresSafeArea(.keyboard)
+        .toolbar(.hidden, for: .navigationBar)
     }
 
     @ViewBuilder
@@ -273,40 +352,32 @@ struct OnboardingScheduleView: View {
     private let scheduleAreaH: CGFloat = 603
 
     var body: some View {
-        ZStack {
-            AppColors.screenBackground.ignoresSafeArea()
-
-            VStack(alignment: .leading, spacing: 0) {
+        MainViewShell(
+            header: {
                 TopHeader(
                     variant: .buildnewsheet,
                     onLeftAction: onCreateSchedule,
                     onRightAction: {}
                 )
-                .frame(width: 393, height: 27)
-
+            },
+            bodyContent: {
                 WeekDateBar(month: currentMonthLabel, days: currentWeekDayInfos)
                     .frame(width: 378, height: 40)
                     .padding(.top, 15)
 
-                HStack(alignment: .top, spacing: 0) {
-                    TimeAxis(times: MockData.times)
-                        .frame(width: leftAxisW, height: scheduleAreaH)
-                    emptySlotGrid
-                }
-                .frame(width: 378, height: scheduleAreaH)
+                MainScheduleBody(
+                    leftAxisWidth: leftAxisW,
+                    scheduleAreaHeight: scheduleAreaH,
+                    boardContent: {
+                        emptySlotGrid
+                    },
+                    toggleMode: .courses,
+                    onToggle: {},
+                    onAdd: {}
+                )
                 .padding(.top, 15)
-
-                HStack(spacing: 0) {
-                    Color.clear.frame(width: leftAxisW)
-                    BottomToggleBar(mode: .courses, onToggle: {}, onAdd: {})
-                }
-                .frame(width: 378, height: 55)
-                .padding(.top, 15)
-
-                Spacer(minLength: 17)
             }
-            .padding(.top, AppSpacing.semesterScreenTopPadding)
-        }
+        )
     }
 
     private var emptySlotGrid: some View {
@@ -474,10 +545,9 @@ struct BlankScheduleView: View {
     private let swipeThreshold: CGFloat = 40
 
     var body: some View {
-        ZStack {
-            AppColors.screenBackground.ignoresSafeArea()
-
-            VStack(alignment: .leading, spacing: 0) {
+        MainViewShell(
+            showsHeader: !isOutsideSemesterRange,
+            header: {
                 TopHeader(
                     variant: .weeknumber,
                     title: scheduleViewModel.selectedWeekTitle,
@@ -490,27 +560,20 @@ struct BlankScheduleView: View {
                         activeSheet = .createCourse
                     }
                 )
-                .frame(width: 393, height: 27)
-
-                WeekDateBar(month: scheduleViewModel.selectedWeekMonthLabel, days: scheduleViewModel.selectedWeekDayInfos)
-                    .frame(width: 378, height: 40)
-                    .padding(.top, 15)
-
+            },
+            bodyContent: {
                 ZStack {
-                    blankScheduleContent
+                    weekContent
                         .id(scheduleViewModel.selectedWeek)
                         .transition(weekContentTransition)
                 }
-                .frame(width: 378, height: scheduleAreaH + 70, alignment: .topLeading)
-                .padding(.top, 15)
-                .animation(.easeInOut(duration: 0.28), value: scheduleViewModel.selectedWeek)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .clipped()
+                .contentShape(Rectangle())
                 .gesture(weekSwipeGesture)
-
-                Spacer(minLength: 17)
             }
-            .padding(.top, AppSpacing.semesterScreenTopPadding)
-        }
-        .sheet(item: $activeSheet) { sheet in
+        )
+        .fullScreenCover(item: $activeSheet) { sheet in
             switch sheet {
             case .createCourse:
                 CreateANewCourseView(
@@ -518,11 +581,11 @@ struct BlankScheduleView: View {
                     currentWeek: scheduleViewModel.selectedWeek,
                     onSave: { course in
                         scheduleViewModel.addCourse(course)
+                    },
+                    onValidate: { course in
+                        scheduleViewModel.validationMessage(for: course)
                     }
                 )
-                .presentationDetents([.large])
-                .presentationDragIndicator(.hidden)
-                .presentationCornerRadius(0)
             case .createEvent:
                 CreateANewEventView(
                     currentWeek: scheduleViewModel.selectedWeek,
@@ -534,26 +597,36 @@ struct BlankScheduleView: View {
                         scheduleViewModel.validationMessage(for: event)
                     }
                 )
-                .presentationDetents([.large])
-                .presentationDragIndicator(.hidden)
-                .presentationCornerRadius(0)
             }
         }
     }
 
-    private var blankScheduleContent: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 0) {
-                TimeAxis(times: MockData.times)
-                    .frame(width: leftAxisW, height: scheduleAreaH)
-                emptySlotGrid
-            }
-            .frame(width: 378, height: scheduleAreaH)
+    private var isOutsideSemesterRange: Bool {
+        scheduleViewModel.selectedWeek < 1 || scheduleViewModel.selectedWeek > scheduleViewModel.totalWeeks
+    }
 
-            HStack(spacing: 0) {
-                Color.clear.frame(width: leftAxisW)
-                BottomToggleBar(
-                    mode: mode,
+    private var boundaryMessage: String {
+        scheduleViewModel.selectedWeek < 1 ? "学期未开始" : "学期已结束"
+    }
+
+    @ViewBuilder
+    private var weekContent: some View {
+        if isOutsideSemesterRange {
+            SemesterBoundaryStateView(message: boundaryMessage)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                WeekDateBar(month: scheduleViewModel.selectedWeekMonthLabel, days: scheduleViewModel.selectedWeekDayInfos)
+                    .frame(width: 378, height: 40)
+                    .padding(.top, 15)
+
+                MainScheduleBody(
+                    leftAxisWidth: leftAxisW,
+                    scheduleAreaHeight: scheduleAreaH,
+                    boardContent: {
+                        emptySlotGrid
+                    },
+                    toggleMode: mode,
                     onToggle: {
                         scheduleViewModel.clearFlippedCourseCard()
                         withAnimation(.easeInOut(duration: 0.3)) {
@@ -562,9 +635,9 @@ struct BlankScheduleView: View {
                     },
                     onAdd: { activeSheet = .createEvent }
                 )
+                .padding(.top, 15)
             }
-            .frame(width: 378, height: 55)
-            .padding(.top, 15)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
     }
 
@@ -572,13 +645,13 @@ struct BlankScheduleView: View {
         switch weekSwipeDirection {
         case .next:
             return .asymmetric(
-                insertion: .move(edge: .trailing).combined(with: .opacity),
-                removal: .move(edge: .leading).combined(with: .opacity)
+                insertion: .move(edge: .trailing),
+                removal: .move(edge: .leading)
             )
         case .previous:
             return .asymmetric(
-                insertion: .move(edge: .leading).combined(with: .opacity),
-                removal: .move(edge: .trailing).combined(with: .opacity)
+                insertion: .move(edge: .leading),
+                removal: .move(edge: .trailing)
             )
         }
     }
@@ -590,10 +663,14 @@ struct BlankScheduleView: View {
                       abs(value.translation.width) > swipeThreshold else { return }
                 if value.translation.width < 0 {
                     weekSwipeDirection = .next
-                    scheduleViewModel.selectNextWeek()
+                    withAnimation(.easeInOut(duration: 0.28)) {
+                        scheduleViewModel.selectNextWeek()
+                    }
                 } else {
                     weekSwipeDirection = .previous
-                    scheduleViewModel.selectPreviousWeek()
+                    withAnimation(.easeInOut(duration: 0.28)) {
+                        scheduleViewModel.selectPreviousWeek()
+                    }
                 }
             }
     }

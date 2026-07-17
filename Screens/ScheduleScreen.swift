@@ -33,6 +33,7 @@ struct ScheduleScreen: View {
     @State private var detailsEvent: ScheduleEvent?
     @State private var activeDeleteWarning: ActiveDeleteWarning?
     @State private var weekSwipeDirection: WeekSwipeDirection = .next
+    @State private var suppressLayoutAnimations = false
 
     let onCreateSchedule: () -> Void
 
@@ -46,44 +47,34 @@ struct ScheduleScreen: View {
 
     var body: some View {
         ZStack {
-            AppColors.screenBackground.ignoresSafeArea()
-
-            VStack(alignment: .leading, spacing: 0) {
-                TopHeader(
-                    variant: .weeknumber,
-                    title: viewModel.selectedWeekTitle,
-                    onLeftAction: {
-                        viewModel.clearFlippedCourseCard()
-                        onCreateSchedule()
-                    },
-                    onRightAction: {
-                        viewModel.clearFlippedCourseCard()
-                        activeSheet = .createCourse(defaultWeek: viewModel.selectedWeek)
+            MainViewShell(
+                showsHeader: !isOutsideSemesterRange,
+                header: {
+                    TopHeader(
+                        variant: .weeknumber,
+                        title: viewModel.selectedWeekTitle,
+                        onLeftAction: {
+                            viewModel.clearFlippedCourseCard()
+                            onCreateSchedule()
+                        },
+                        onRightAction: {
+                            viewModel.clearFlippedCourseCard()
+                            activeSheet = .createCourse(defaultWeek: viewModel.selectedWeek)
+                        }
+                    )
+                },
+                bodyContent: {
+                    ZStack {
+                        weekContent
+                            .id(viewModel.selectedWeek)
+                            .transition(weekContentTransition)
                     }
-                )
-                .frame(width: 393, height: 27)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                WeekDateBar(month: viewModel.selectedWeekMonthLabel, days: viewModel.selectedWeekDayInfos)
-                    .frame(width: 378, height: 40)
-                    .padding(.top, 15)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                ZStack {
-                    scheduleContent
-                        .id(viewModel.selectedWeek)
-                        .transition(weekContentTransition)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .clipped()
+                    .contentShape(Rectangle())
+                    .gesture(weekSwipeGesture)
                 }
-                .frame(width: 378, height: scheduleAreaH + 70, alignment: .topLeading)
-                .padding(.top, 15)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .animation(.easeInOut(duration: 0.28), value: viewModel.selectedWeek)
-                .gesture(weekSwipeGesture)
-
-                Spacer(minLength: 17)
-            }
-            .padding(.top, 21)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            )
 
             if let course = detailsCourse {
                 overlayBackground {
@@ -134,7 +125,13 @@ struct ScheduleScreen: View {
 
             TaskListOverlay(viewModel: viewModel)
         }
-        .sheet(item: $activeSheet) { sheet in
+        .transaction { transaction in
+            if suppressLayoutAnimations {
+                transaction.animation = nil
+                transaction.disablesAnimations = true
+            }
+        }
+        .fullScreenCover(item: activeSheetBinding, onDismiss: handleSheetDismissed) { sheet in
             switch sheet {
             case .createCourse:
                 CreateANewCourseView(
@@ -142,11 +139,11 @@ struct ScheduleScreen: View {
                     currentWeek: viewModel.selectedWeek,
                     onSave: { course in
                         viewModel.addCourse(course)
+                    },
+                    onValidate: { course in
+                        viewModel.validationMessage(for: course)
                     }
                 )
-                .presentationDetents([.large])
-                .presentationDragIndicator(.hidden)
-                .presentationCornerRadius(0)
 
             case .editCourse(let course):
                 CreateANewCourseView(
@@ -155,11 +152,11 @@ struct ScheduleScreen: View {
                     initialCourse: course,
                     onSave: { updatedCourse in
                         viewModel.updateCourse(updatedCourse)
+                    },
+                    onValidate: { updatedCourse in
+                        viewModel.validationMessage(for: updatedCourse, excluding: course.id)
                     }
                 )
-                .presentationDetents([.large])
-                .presentationDragIndicator(.hidden)
-                .presentationCornerRadius(0)
 
             case .createEvent:
                 CreateANewEventView(
@@ -172,9 +169,6 @@ struct ScheduleScreen: View {
                         viewModel.validationMessage(for: event)
                     }
                 )
-                .presentationDetents([.large])
-                .presentationDragIndicator(.hidden)
-                .presentationCornerRadius(0)
 
             case .editEvent(let event):
                 EditEventView(
@@ -188,11 +182,76 @@ struct ScheduleScreen: View {
                         viewModel.validationMessage(for: updatedEvent, excluding: event.id)
                     }
                 )
-                .presentationDetents([.large])
-                .presentationDragIndicator(.hidden)
-                .presentationCornerRadius(0)
             }
         }
+    }
+
+    private func handleSheetDismissed() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            suppressLayoutAnimations = false
+        }
+    }
+
+    private var isOutsideSemesterRange: Bool {
+        viewModel.selectedWeek < 1 || viewModel.selectedWeek > viewModel.totalWeeks
+    }
+
+    private var boundaryMessage: String {
+        viewModel.selectedWeek < 1 ? "学期未开始" : "学期已结束"
+    }
+
+    @ViewBuilder
+    private var weekContent: some View {
+        if isOutsideSemesterRange {
+            SemesterBoundaryStateView(message: boundaryMessage)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                WeekDateBar(month: viewModel.selectedWeekMonthLabel, days: viewModel.selectedWeekDayInfos)
+                    .frame(width: 378, height: 40)
+                    .padding(.top, 15)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                MainScheduleBody(
+                    leftAxisWidth: leftAxisW,
+                    scheduleAreaHeight: scheduleAreaH,
+                    boardContent: {
+                        ZStack(alignment: .topLeading) {
+                            emptySlotGrid
+                            courseLayer
+                            eventLayer
+                        }
+                        .frame(width: gridW, height: scheduleAreaH, alignment: .topLeading)
+                    },
+                    toggleMode: mode,
+                    onToggle: {
+                        viewModel.clearFlippedCourseCard()
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            mode = (mode == .courses) ? .events : .courses
+                        }
+                    },
+                    onAdd: {
+                        viewModel.clearFlippedCourseCard()
+                        activeSheet = .createEvent
+                    }
+                )
+                .padding(.top, 15)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+    }
+
+    private var activeSheetBinding: Binding<ActiveSheet?> {
+        Binding(
+            get: { activeSheet },
+            set: { newValue in
+                if newValue == nil {
+                    suppressLayoutAnimations = true
+                }
+                activeSheet = newValue
+            }
+        )
     }
 
     private func overlayBackground(onTap: @escaping () -> Void) -> some View {
@@ -251,53 +310,17 @@ struct ScheduleScreen: View {
         }
     }
 
-    private var scheduleContent: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 0) {
-                TimeAxis(times: MockData.times)
-                    .frame(width: leftAxisW, height: scheduleAreaH)
-
-                ZStack(alignment: .topLeading) {
-                    emptySlotGrid
-                    courseLayer
-                    eventLayer
-                }
-                .frame(width: gridW, height: scheduleAreaH, alignment: .topLeading)
-            }
-            .frame(width: 378, height: scheduleAreaH)
-
-            HStack(spacing: 0) {
-                Color.clear.frame(width: leftAxisW)
-                BottomToggleBar(
-                    mode: mode,
-                    onToggle: {
-                        viewModel.clearFlippedCourseCard()
-                        withAnimation(.easeInOut(duration: 0.3)) {
-                            mode = (mode == .courses) ? .events : .courses
-                        }
-                    },
-                    onAdd: {
-                        viewModel.clearFlippedCourseCard()
-                        activeSheet = .createEvent
-                    }
-                )
-            }
-            .frame(width: 378, height: 55)
-            .padding(.top, 15)
-        }
-    }
-
     private var weekContentTransition: AnyTransition {
         switch weekSwipeDirection {
         case .next:
             return .asymmetric(
-                insertion: .move(edge: .trailing).combined(with: .opacity),
-                removal: .move(edge: .leading).combined(with: .opacity)
+                insertion: .move(edge: .trailing),
+                removal: .move(edge: .leading)
             )
         case .previous:
             return .asymmetric(
-                insertion: .move(edge: .leading).combined(with: .opacity),
-                removal: .move(edge: .trailing).combined(with: .opacity)
+                insertion: .move(edge: .leading),
+                removal: .move(edge: .trailing)
             )
         }
     }
@@ -309,10 +332,14 @@ struct ScheduleScreen: View {
                       abs(value.translation.width) > swipeThreshold else { return }
                 if value.translation.width < 0 {
                     weekSwipeDirection = .next
-                    viewModel.selectNextWeek()
+                    withAnimation(.easeInOut(duration: 0.28)) {
+                        viewModel.selectNextWeek()
+                    }
                 } else {
                     weekSwipeDirection = .previous
-                    viewModel.selectPreviousWeek()
+                    withAnimation(.easeInOut(duration: 0.28)) {
+                        viewModel.selectPreviousWeek()
+                    }
                 }
             }
     }

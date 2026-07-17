@@ -24,8 +24,13 @@ struct InputReminderOverlay: View {
         VStack {
             Spacer()
 
-            InputReminderPopover(message: message)
-                .padding(.bottom, 120)
+            HStack {
+                Spacer()
+                InputReminderPopover(message: message)
+                Spacer()
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 120)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .allowsHitTesting(false)
@@ -130,16 +135,23 @@ private struct InputReminderPopover: View {
     let message: String
 
     var body: some View {
-        ZStack(alignment: .leading) {
-            RoundedRectangle(cornerRadius: 3)
-                .fill(AppColors.surfaceInverse)
+        ZStack {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color.black.opacity(0.88))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(Color.white.opacity(0.18), lineWidth: 0.8)
+                )
+                .shadow(color: .black.opacity(0.18), radius: 18, x: 0, y: 8)
 
             Text(message)
-                .font(.custom("MiSans-Regular", size: 16))
-                .foregroundColor(AppColors.surfacePrimary)
-                .padding(.leading, 16)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(.white)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
         }
-        .frame(width: 159, height: 37)
+        .fixedSize()
     }
 }
 

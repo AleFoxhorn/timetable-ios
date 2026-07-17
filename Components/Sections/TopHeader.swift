@@ -44,6 +44,7 @@ struct TopHeader: View {
             rightButton
         }
         .padding(.horizontal, AppSpacing.topHeaderHorizontalPadding)
+        .frame(height: 27)
     }
 
     // MARK: - Left button
