@@ -2,11 +2,6 @@ import SwiftUI
 import Observation
 
 struct ScheduleScreen: View {
-    private enum WeekSwipeDirection {
-        case previous
-        case next
-    }
-
     private enum ActiveDeleteWarning: Identifiable {
         case singleEvent(ScheduleEvent)
         case pluralEvents(ScheduleEvent)
@@ -32,7 +27,6 @@ struct ScheduleScreen: View {
     @State private var detailsCourse: Course?
     @State private var detailsEvent: ScheduleEvent?
     @State private var activeDeleteWarning: ActiveDeleteWarning?
-    @State private var weekSwipeDirection: WeekSwipeDirection = .next
     @State private var suppressLayoutAnimations = false
 
     let onCreateSchedule: () -> Void
@@ -43,7 +37,6 @@ struct ScheduleScreen: View {
     private let gridW: CGFloat = 321
     private let scheduleAreaH: CGFloat = 603
     private let blockH: CGFloat = 191
-    private let swipeThreshold: CGFloat = 40
 
     var body: some View {
         ZStack {
@@ -64,15 +57,7 @@ struct ScheduleScreen: View {
                     )
                 },
                 bodyContent: {
-                    ZStack {
-                        weekContent
-                            .id(viewModel.selectedWeek)
-                            .transition(weekContentTransition)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    .clipped()
-                    .contentShape(Rectangle())
-                    .gesture(weekSwipeGesture)
+                    timetableContent
                 }
             )
 
@@ -196,50 +181,48 @@ struct ScheduleScreen: View {
         viewModel.selectedWeek < 1 || viewModel.selectedWeek > viewModel.totalWeeks
     }
 
-    private var boundaryMessage: String {
-        viewModel.selectedWeek < 1 ? "学期未开始" : "学期已结束"
-    }
-
     @ViewBuilder
-    private var weekContent: some View {
-        if isOutsideSemesterRange {
-            SemesterBoundaryStateView(message: boundaryMessage)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
+    private var timetableContent: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !isOutsideSemesterRange {
                 WeekDateBar(month: viewModel.selectedWeekMonthLabel, days: viewModel.selectedWeekDayInfos)
                     .frame(width: 378, height: 40)
                     .padding(.top, 15)
                     .frame(maxWidth: .infinity, alignment: .leading)
-
-                MainScheduleBody(
-                    leftAxisWidth: leftAxisW,
-                    scheduleAreaHeight: scheduleAreaH,
-                    boardContent: {
-                        ZStack(alignment: .topLeading) {
-                            emptySlotGrid
-                            courseLayer
-                            eventLayer
-                        }
-                        .frame(width: gridW, height: scheduleAreaH, alignment: .topLeading)
-                    },
-                    toggleMode: mode,
-                    onToggle: {
-                        viewModel.clearFlippedCourseCard()
-                        withAnimation(.easeInOut(duration: 0.3)) {
-                            mode = (mode == .courses) ? .events : .courses
-                        }
-                    },
-                    onAdd: {
-                        viewModel.clearFlippedCourseCard()
-                        activeSheet = .createEvent
-                    }
-                )
-                .padding(.top, 15)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+
+            ScheduleFeatureBody(
+                leftAxisWidth: leftAxisW,
+                scheduleAreaHeight: scheduleAreaH,
+                showsControls: !isOutsideSemesterRange,
+                pagerContent: {
+                    WeekPager(
+                        selectedWeek: viewModel.selectedWeek,
+                        allowedWeeks: 0...(viewModel.totalWeeks + 1),
+                        pageWidth: 378,
+                        pageHeight: scheduleAreaH,
+                        onSelectedWeekChange: { week in
+                            viewModel.selectWeek(week)
+                        },
+                        pageContent: { week in
+                            weekPage(for: week)
+                        }
+                    )
+                },
+                toggleMode: mode,
+                onToggle: {
+                    viewModel.clearFlippedCourseCard()
+                    mode = (mode == .courses) ? .events : .courses
+                },
+                onAdd: {
+                    viewModel.clearFlippedCourseCard()
+                    activeSheet = .createEvent
+                }
+            )
+            .padding(.top, isOutsideSemesterRange ? 0 : 15)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     private var activeSheetBinding: Binding<ActiveSheet?> {
@@ -310,61 +293,33 @@ struct ScheduleScreen: View {
         }
     }
 
-    private var weekContentTransition: AnyTransition {
-        switch weekSwipeDirection {
-        case .next:
-            return .asymmetric(
-                insertion: .move(edge: .trailing),
-                removal: .move(edge: .leading)
-            )
-        case .previous:
-            return .asymmetric(
-                insertion: .move(edge: .leading),
-                removal: .move(edge: .trailing)
-            )
-        }
-    }
-
-    private var weekSwipeGesture: some Gesture {
-        DragGesture(minimumDistance: 20)
-            .onEnded { value in
-                guard abs(value.translation.width) > abs(value.translation.height),
-                      abs(value.translation.width) > swipeThreshold else { return }
-                if value.translation.width < 0 {
-                    weekSwipeDirection = .next
-                    withAnimation(.easeInOut(duration: 0.28)) {
-                        viewModel.selectNextWeek()
-                    }
-                } else {
-                    weekSwipeDirection = .previous
-                    withAnimation(.easeInOut(duration: 0.28)) {
-                        viewModel.selectPreviousWeek()
-                    }
+    private func weekPage(for week: Int) -> some View {
+        WeekPage(
+            week: week,
+            totalWeeks: viewModel.totalWeeks,
+            leftAxisWidth: leftAxisW,
+            scheduleAreaHeight: scheduleAreaH,
+            boardWidth: gridW,
+            boardContent: {
+                ZStack(alignment: .topLeading) {
+                    EmptyScheduleGrid(
+                        columnWidth: colW,
+                        columnGap: colGap,
+                        boardWidth: gridW,
+                        scheduleAreaHeight: scheduleAreaH,
+                        blockHeight: blockH
+                    )
+                    courseLayer(for: week)
+                    eventLayer(for: week)
                 }
+                .allowsHitTesting(week == viewModel.selectedWeek)
             }
-    }
-
-    private var emptySlotGrid: some View {
-        VStack(spacing: 15) {
-            ForEach(0..<3, id: \.self) { _ in
-                VStack(spacing: 1) {
-                    ForEach(0..<4, id: \.self) { _ in
-                        HStack(spacing: colGap) {
-                            ForEach(0..<7, id: \.self) { _ in
-                                EmptySlotCard().frame(width: colW, height: 47)
-                            }
-                        }
-                    }
-                }
-                .frame(width: gridW, height: blockH, alignment: .topLeading)
-            }
-        }
-        .frame(width: gridW, height: scheduleAreaH, alignment: .topLeading)
+        )
     }
 
     @ViewBuilder
-    private var courseLayer: some View {
-        ForEach(viewModel.visibleCourseCards) { card in
+    private func courseLayer(for week: Int) -> some View {
+        ForEach(viewModel.courseCards(for: week)) { card in
             let pos = TimeMapper.slotToYAndHeight(
                 startSlot: card.instance.startSlot,
                 endSlot: card.instance.endSlot,
@@ -376,9 +331,7 @@ struct ScheduleScreen: View {
                 hasTasks: !card.tasks.isEmpty,
                 isFlipped: viewModel.flippedCourseCardInstanceID == card.instance.id,
                 onFlip: {
-                    withAnimation(.easeInOut(duration: 0.4)) {
-                        viewModel.flipCourseCard(card.instance.id)
-                    }
+                    viewModel.flipCourseCard(card.instance.id)
                 },
                 onLongPress: {
                     viewModel.clearFlippedCourseCard()
@@ -395,8 +348,8 @@ struct ScheduleScreen: View {
     }
 
     @ViewBuilder
-    private var eventLayer: some View {
-        ForEach(viewModel.visibleEvents) { event in
+    private func eventLayer(for week: Int) -> some View {
+        ForEach(viewModel.events(for: week)) { event in
             let startY = TimeMapper.timeToY(event.startTime, config: MockData.defaultTimetableConfig)
             let endY = TimeMapper.timeToY(event.endTime, config: MockData.defaultTimetableConfig)
             EventCard(

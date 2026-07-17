@@ -36,38 +36,6 @@ struct MainViewShell<HeaderContent: View, BodyContent: View>: View {
     }
 }
 
-struct MainScheduleBody<BoardContent: View>: View {
-    let leftAxisWidth: CGFloat
-    let scheduleAreaHeight: CGFloat
-    @ViewBuilder let boardContent: () -> BoardContent
-    let toggleMode: DisplayMode
-    let onToggle: () -> Void
-    let onAdd: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 0) {
-                TimeAxis(times: MockData.times)
-                    .frame(width: leftAxisWidth, height: scheduleAreaHeight)
-                boardContent()
-            }
-            .frame(width: 378, height: scheduleAreaHeight)
-
-            HStack(spacing: 0) {
-                Color.clear.frame(width: leftAxisWidth)
-                BottomToggleBar(
-                    mode: toggleMode,
-                    onToggle: onToggle,
-                    onAdd: onAdd
-                )
-            }
-            .frame(width: 378, height: 55)
-            .padding(.top, 15)
-        }
-        .frame(width: 378, height: scheduleAreaHeight + 70, alignment: .topLeading)
-    }
-}
-
 struct MainScreen: View {
     @State private var scheduleViewModel: ScheduleViewModel
     @State private var timetableViewModel: TimetableViewModel
@@ -365,11 +333,25 @@ struct OnboardingScheduleView: View {
                     .frame(width: 378, height: 40)
                     .padding(.top, 15)
 
-                MainScheduleBody(
+                ScheduleFeatureBody(
                     leftAxisWidth: leftAxisW,
                     scheduleAreaHeight: scheduleAreaH,
-                    boardContent: {
-                        emptySlotGrid
+                    showsControls: true,
+                    pagerContent: {
+                        ScheduleBoard(
+                            leftAxisWidth: leftAxisW,
+                            scheduleAreaHeight: scheduleAreaH,
+                            boardWidth: gridW,
+                            boardContent: {
+                                EmptyScheduleGrid(
+                                    columnWidth: colW,
+                                    columnGap: colGap,
+                                    boardWidth: gridW,
+                                    scheduleAreaHeight: scheduleAreaH,
+                                    blockHeight: blockH
+                                )
+                            }
+                        )
                     },
                     toggleMode: .courses,
                     onToggle: {},
@@ -378,24 +360,6 @@ struct OnboardingScheduleView: View {
                 .padding(.top, 15)
             }
         )
-    }
-
-    private var emptySlotGrid: some View {
-        VStack(spacing: 15) {
-            ForEach(0..<3, id: \.self) { _ in
-                VStack(spacing: 1) {
-                    ForEach(0..<4, id: \.self) { _ in
-                        HStack(spacing: colGap) {
-                            ForEach(0..<7, id: \.self) { _ in
-                                EmptySlotCard().frame(width: colW, height: 47)
-                            }
-                        }
-                    }
-                }
-                .frame(width: gridW, height: blockH, alignment: .topLeading)
-            }
-        }
-        .frame(width: gridW, height: scheduleAreaH, alignment: .topLeading)
     }
 
     private var currentWeekDayInfos: [DayInfo] {
@@ -523,18 +487,12 @@ struct SemesterPreviewView: View {
 }
 
 struct BlankScheduleView: View {
-    private enum WeekSwipeDirection {
-        case previous
-        case next
-    }
-
     @Bindable var scheduleViewModel: ScheduleViewModel
     @Bindable var timetableViewModel: TimetableViewModel
     let onCreateSchedule: () -> Void
 
     @State private var mode: DisplayMode = .courses
     @State private var activeSheet: BlankScheduleSheet?
-    @State private var weekSwipeDirection: WeekSwipeDirection = .next
 
     private let colW: CGFloat = 45
     private let colGap: CGFloat = 1
@@ -542,7 +500,6 @@ struct BlankScheduleView: View {
     private let blockH: CGFloat = 191
     private let leftAxisW: CGFloat = 57
     private let scheduleAreaH: CGFloat = 603
-    private let swipeThreshold: CGFloat = 40
 
     var body: some View {
         MainViewShell(
@@ -562,15 +519,7 @@ struct BlankScheduleView: View {
                 )
             },
             bodyContent: {
-                ZStack {
-                    weekContent
-                        .id(scheduleViewModel.selectedWeek)
-                        .transition(weekContentTransition)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .clipped()
-                .contentShape(Rectangle())
-                .gesture(weekSwipeGesture)
+                timetableContent
             }
         )
         .fullScreenCover(item: $activeSheet) { sheet in
@@ -605,92 +554,60 @@ struct BlankScheduleView: View {
         scheduleViewModel.selectedWeek < 1 || scheduleViewModel.selectedWeek > scheduleViewModel.totalWeeks
     }
 
-    private var boundaryMessage: String {
-        scheduleViewModel.selectedWeek < 1 ? "学期未开始" : "学期已结束"
-    }
-
     @ViewBuilder
-    private var weekContent: some View {
-        if isOutsideSemesterRange {
-            SemesterBoundaryStateView(message: boundaryMessage)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
+    private var timetableContent: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !isOutsideSemesterRange {
                 WeekDateBar(month: scheduleViewModel.selectedWeekMonthLabel, days: scheduleViewModel.selectedWeekDayInfos)
                     .frame(width: 378, height: 40)
                     .padding(.top, 15)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
 
-                MainScheduleBody(
-                    leftAxisWidth: leftAxisW,
-                    scheduleAreaHeight: scheduleAreaH,
-                    boardContent: {
-                        emptySlotGrid
-                    },
-                    toggleMode: mode,
-                    onToggle: {
-                        scheduleViewModel.clearFlippedCourseCard()
-                        withAnimation(.easeInOut(duration: 0.3)) {
-                            mode = mode == .courses ? .events : .courses
+            ScheduleFeatureBody(
+                leftAxisWidth: leftAxisW,
+                scheduleAreaHeight: scheduleAreaH,
+                showsControls: !isOutsideSemesterRange,
+                pagerContent: {
+                    WeekPager(
+                        selectedWeek: scheduleViewModel.selectedWeek,
+                        allowedWeeks: 0...(scheduleViewModel.totalWeeks + 1),
+                        pageWidth: 378,
+                        pageHeight: scheduleAreaH,
+                        onSelectedWeekChange: { week in
+                            scheduleViewModel.selectWeek(week)
+                        },
+                        pageContent: { week in
+                            WeekPage(
+                                week: week,
+                                totalWeeks: scheduleViewModel.totalWeeks,
+                                leftAxisWidth: leftAxisW,
+                                scheduleAreaHeight: scheduleAreaH,
+                                boardWidth: gridW,
+                                boardContent: {
+                                    EmptyScheduleGrid(
+                                        columnWidth: colW,
+                                        columnGap: colGap,
+                                        boardWidth: gridW,
+                                        scheduleAreaHeight: scheduleAreaH,
+                                        blockHeight: blockH
+                                    )
+                                }
+                            )
                         }
-                    },
-                    onAdd: { activeSheet = .createEvent }
-                )
-                .padding(.top, 15)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        }
-    }
-
-    private var weekContentTransition: AnyTransition {
-        switch weekSwipeDirection {
-        case .next:
-            return .asymmetric(
-                insertion: .move(edge: .trailing),
-                removal: .move(edge: .leading)
+                    )
+                },
+                toggleMode: mode,
+                onToggle: {
+                    scheduleViewModel.clearFlippedCourseCard()
+                    mode = mode == .courses ? .events : .courses
+                },
+                onAdd: { activeSheet = .createEvent }
             )
-        case .previous:
-            return .asymmetric(
-                insertion: .move(edge: .leading),
-                removal: .move(edge: .trailing)
-            )
+            .padding(.top, isOutsideSemesterRange ? 0 : 15)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-    }
-
-    private var weekSwipeGesture: some Gesture {
-        DragGesture(minimumDistance: 20)
-            .onEnded { value in
-                guard abs(value.translation.width) > abs(value.translation.height),
-                      abs(value.translation.width) > swipeThreshold else { return }
-                if value.translation.width < 0 {
-                    weekSwipeDirection = .next
-                    withAnimation(.easeInOut(duration: 0.28)) {
-                        scheduleViewModel.selectNextWeek()
-                    }
-                } else {
-                    weekSwipeDirection = .previous
-                    withAnimation(.easeInOut(duration: 0.28)) {
-                        scheduleViewModel.selectPreviousWeek()
-                    }
-                }
-            }
-    }
-
-    private var emptySlotGrid: some View {
-        VStack(spacing: 15) {
-            ForEach(0..<3, id: \.self) { _ in
-                VStack(spacing: 1) {
-                    ForEach(0..<4, id: \.self) { _ in
-                        HStack(spacing: colGap) {
-                            ForEach(0..<7, id: \.self) { _ in
-                                EmptySlotCard().frame(width: colW, height: 47)
-                            }
-                        }
-                    }
-                }
-                .frame(width: gridW, height: blockH, alignment: .topLeading)
-            }
-        }
-        .frame(width: gridW, height: scheduleAreaH, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }
 

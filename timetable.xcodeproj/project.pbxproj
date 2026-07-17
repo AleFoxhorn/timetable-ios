@@ -65,6 +65,8 @@
 		F20000912FF1000000F20009 /* ScheduleView+TaskList.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000902FF1000000F20009 /* ScheduleView+TaskList.swift */; };
 		F30000112FF2000000F30001 /* WarningPopovers.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30000102FF2000000F30001 /* WarningPopovers.swift */; };
 		F30000212FF2000000F30002 /* AppPlaceholderViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30000202FF2000000F30002 /* AppPlaceholderViews.swift */; };
+		F40000112FF3000000F40001 /* WeekPager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000102FF3000000F40001 /* WeekPager.swift */; };
+		F40000212FF3000000F40002 /* ScheduleBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000202FF3000000F40002 /* ScheduleBoard.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -130,6 +132,8 @@
 		F20000902FF1000000F20009 /* ScheduleView+TaskList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScheduleView+TaskList.swift"; sourceTree = "<group>"; };
 		F30000102FF2000000F30001 /* WarningPopovers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WarningPopovers.swift; sourceTree = "<group>"; };
 		F30000202FF2000000F30002 /* AppPlaceholderViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPlaceholderViews.swift; sourceTree = "<group>"; };
+		F40000102FF3000000F40001 /* WeekPager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekPager.swift; sourceTree = "<group>"; };
+		F40000202FF3000000F40002 /* ScheduleBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleBoard.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -204,6 +208,8 @@
 				F20000802FF1000000F20008 /* CourseTaskPopover.swift */,
 				F30000102FF2000000F30001 /* WarningPopovers.swift */,
 				F30000202FF2000000F30002 /* AppPlaceholderViews.swift */,
+				F40000102FF3000000F40001 /* WeekPager.swift */,
+				F40000202FF3000000F40002 /* ScheduleBoard.swift */,
 				DD0001012FD9000000DD0001 /* CycleSelectionSection.swift */,
 				DD0002012FD9000000DD0002 /* DateSelectionSection.swift */,
 				DD0003012FD9000000DD0003 /* CourseSessionSelectionSection.swift */,
@@ -460,6 +466,8 @@
 				F20000812FF1000000F20008 /* CourseTaskPopover.swift in Sources */,
 				F30000112FF2000000F30001 /* WarningPopovers.swift in Sources */,
 				F30000212FF2000000F30002 /* AppPlaceholderViews.swift in Sources */,
+				F40000112FF3000000F40001 /* WeekPager.swift in Sources */,
+				F40000212FF3000000F40002 /* ScheduleBoard.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

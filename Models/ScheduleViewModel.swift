@@ -243,9 +243,9 @@ import Foundation
         selectedWeek = currentWeek
     }
 
-    var visibleCourseCards: [VisibleCourseCard] {
+    func courseCards(for week: Int) -> [VisibleCourseCard] {
         courseCardInstances
-            .filter { $0.week == selectedWeek }
+            .filter { $0.week == week }
             .sorted { lhs, rhs in
                 if lhs.weekday != rhs.weekday {
                     return lhs.weekday < rhs.weekday
@@ -266,9 +266,9 @@ import Foundation
             }
     }
 
-    var visibleEvents: [ScheduleEvent] {
+    func events(for week: Int) -> [ScheduleEvent] {
         events
-            .filter { $0.weeks.contains(selectedWeek) }
+            .filter { $0.weeks.contains(week) }
             .sorted(by: eventSort)
     }
 
@@ -372,13 +372,16 @@ import Foundation
     }
 
     func selectPreviousWeek() {
-        clearFlippedCourseCard()
-        selectedWeek = max(0, selectedWeek - 1)
+        selectWeek(selectedWeek - 1)
     }
 
     func selectNextWeek() {
+        selectWeek(selectedWeek + 1)
+    }
+
+    func selectWeek(_ week: Int) {
         clearFlippedCourseCard()
-        selectedWeek = min(totalWeeks + 1, selectedWeek + 1)
+        selectedWeek = min(totalWeeks + 1, max(0, week))
     }
 
     func course(for id: UUID) -> Course? {
