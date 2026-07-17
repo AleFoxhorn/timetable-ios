@@ -16,17 +16,17 @@ struct timetableApp: App {
             ZStack {
                 AppColors.screenBackground.ignoresSafeArea()
 
+                MainScreen()
+
                 if showsLaunchSplash {
                     LaunchSplashView()
                         .transition(.opacity)
-                } else {
-                    MainScreen()
-                        .transition(.opacity)
+                        .zIndex(1)
                 }
             }
             .onAppear {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-                    withAnimation(.easeOut(duration: 0.25)) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                    withAnimation(.easeOut(duration: 0.18)) {
                         showsLaunchSplash = false
                     }
                 }
