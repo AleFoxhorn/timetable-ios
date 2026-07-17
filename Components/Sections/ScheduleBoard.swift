@@ -14,22 +14,22 @@ struct ScheduleFeatureBody<PagerContent: View>: View {
             pagerContent()
                 .frame(width: 378, height: scheduleAreaHeight)
 
-            if showsControls {
-                HStack(spacing: 0) {
-                    Color.clear.frame(width: leftAxisWidth)
-                    BottomToggleBar(
-                        mode: toggleMode,
-                        onToggle: onToggle,
-                        onAdd: onAdd
-                    )
-                }
-                .frame(width: 378, height: 55)
-                .padding(.top, 15)
+            HStack(spacing: 0) {
+                Color.clear.frame(width: leftAxisWidth)
+                BottomToggleBar(
+                    mode: toggleMode,
+                    onToggle: onToggle,
+                    onAdd: onAdd
+                )
             }
+            .frame(width: 378, height: 55)
+            .padding(.top, 15)
+            .opacity(showsControls ? 1 : 0)
+            .allowsHitTesting(showsControls)
         }
         .frame(
             width: 378,
-            height: scheduleAreaHeight + (showsControls ? 70 : 0),
+            height: scheduleAreaHeight + 70,
             alignment: .topLeading
         )
     }
@@ -104,4 +104,3 @@ struct EmptyScheduleGrid: View {
         .frame(width: boardWidth, height: scheduleAreaHeight, alignment: .topLeading)
     }
 }
-

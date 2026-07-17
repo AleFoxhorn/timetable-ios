@@ -503,7 +503,6 @@ struct BlankScheduleView: View {
 
     var body: some View {
         MainViewShell(
-            showsHeader: !isOutsideSemesterRange,
             header: {
                 TopHeader(
                     variant: .weeknumber,
@@ -517,6 +516,8 @@ struct BlankScheduleView: View {
                         activeSheet = .createCourse
                     }
                 )
+                .opacity(isOutsideSemesterRange ? 0 : 1)
+                .allowsHitTesting(!isOutsideSemesterRange)
             },
             bodyContent: {
                 timetableContent
@@ -557,12 +558,11 @@ struct BlankScheduleView: View {
     @ViewBuilder
     private var timetableContent: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if !isOutsideSemesterRange {
-                WeekDateBar(month: scheduleViewModel.selectedWeekMonthLabel, days: scheduleViewModel.selectedWeekDayInfos)
-                    .frame(width: 378, height: 40)
-                    .padding(.top, 15)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            WeekDateBar(month: scheduleViewModel.selectedWeekMonthLabel, days: scheduleViewModel.selectedWeekDayInfos)
+                .frame(width: 378, height: 40)
+                .padding(.top, 15)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .opacity(isOutsideSemesterRange ? 0 : 1)
 
             ScheduleFeatureBody(
                 leftAxisWidth: leftAxisW,
@@ -604,7 +604,7 @@ struct BlankScheduleView: View {
                 },
                 onAdd: { activeSheet = .createEvent }
             )
-            .padding(.top, isOutsideSemesterRange ? 0 : 15)
+            .padding(.top, 15)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
