@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ScheduleFeatureBody<PagerContent: View>: View {
+    let contentWidth: CGFloat
     let leftAxisWidth: CGFloat
     let scheduleAreaHeight: CGFloat
     let showsControls: Bool
@@ -12,23 +13,24 @@ struct ScheduleFeatureBody<PagerContent: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             pagerContent()
-                .frame(width: 378, height: scheduleAreaHeight)
+                .frame(width: contentWidth, height: scheduleAreaHeight)
 
             HStack(spacing: 0) {
                 Color.clear.frame(width: leftAxisWidth)
                 BottomToggleBar(
                     mode: toggleMode,
                     onToggle: onToggle,
-                    onAdd: onAdd
+                    onAdd: onAdd,
+                    width: max(contentWidth - leftAxisWidth, 0)
                 )
             }
-            .frame(width: 378, height: 55)
+            .frame(width: contentWidth, height: 55)
             .padding(.top, 15)
             .opacity(showsControls ? 1 : 0)
             .allowsHitTesting(showsControls)
         }
         .frame(
-            width: 378,
+            width: contentWidth,
             height: scheduleAreaHeight + 70,
             alignment: .topLeading
         )
@@ -41,12 +43,10 @@ struct WeekPage<BoardContent: View>: View {
     let leftAxisWidth: CGFloat
     let scheduleAreaHeight: CGFloat
     let boardWidth: CGFloat
+    let columnWidth: CGFloat
+    let columnGap: CGFloat
+    let blockHeight: CGFloat
     @ViewBuilder let boardContent: () -> BoardContent
-
-    // The pager is 378pt wide, while the boundary badge targets the 393pt screen center.
-    // Lift the badge group so the circular icon, rather than icon plus caption, is centered.
-    private let designCanvasWidth: CGFloat = 393
-    private let boundaryIconVerticalOffset: CGFloat = -30
 
     private var pageWidth: CGFloat {
         leftAxisWidth + boardWidth
@@ -54,14 +54,23 @@ struct WeekPage<BoardContent: View>: View {
 
     var body: some View {
         if week < 1 || week > totalWeeks {
-            SemesterBoundaryStateView(
-                message: week < 1 ? "学期未开始" : "学期已结束"
+            ScheduleBoard(
+                leftAxisWidth: leftAxisWidth,
+                scheduleAreaHeight: scheduleAreaHeight,
+                boardWidth: boardWidth,
+                boardContent: {
+                    EmptyScheduleGrid(
+                        columnWidth: columnWidth,
+                        columnGap: columnGap,
+                        boardWidth: boardWidth,
+                        scheduleAreaHeight: scheduleAreaHeight,
+                        blockHeight: blockHeight
+                    )
+                }
             )
             .frame(width: pageWidth, height: scheduleAreaHeight)
-            .offset(
-                x: (designCanvasWidth - pageWidth) / 2,
-                y: boundaryIconVerticalOffset
-            )
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         } else {
             ScheduleBoard(
                 leftAxisWidth: leftAxisWidth,

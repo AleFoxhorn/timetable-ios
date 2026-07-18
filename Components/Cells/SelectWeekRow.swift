@@ -103,10 +103,15 @@ struct SelectWeekRow: View {
 
 struct WeekHeaderRow: View {
     let weekdays: [String]
+    var width: CGFloat = TimetableLayoutMetrics.maxCanvasWidth
+
+    private var leadingWidth: CGFloat {
+        max(width - 325 - 18, 0)
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            Color.clear.frame(width: 50, height: 11)
+            Color.clear.frame(width: leadingWidth, height: 11)
 
             HStack(spacing: AppSpacing.semesterWeekHeaderGap) {
                 ForEach(weekdays, id: \.self) { weekday in
@@ -118,7 +123,7 @@ struct WeekHeaderRow: View {
             }
             .frame(width: 325)
         }
-        .frame(width: 393, height: 11, alignment: .leading)
+        .frame(width: width, height: 11, alignment: .leading)
     }
 }
 

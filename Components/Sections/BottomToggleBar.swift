@@ -18,6 +18,7 @@ struct BottomToggleBar: View {
 
     /// 圆形+按钮点击回调（跳转添加事项界面）
     let onAdd: () -> Void
+    var width: CGFloat = 321
 
     var body: some View {
         ZStack {
@@ -52,7 +53,7 @@ struct BottomToggleBar: View {
                     }
                 }
             }
-            .frame(width: 321, height: 55)
+            .frame(width: width, height: 55)
             .buttonStyle(.plain)
 
             if mode == .events {
@@ -76,7 +77,7 @@ struct BottomToggleBar: View {
                     .buttonStyle(.plain)
                         .padding(.trailing, 12)
                 }
-                .frame(width: 321)
+                .frame(width: width)
             }
         }
     }
