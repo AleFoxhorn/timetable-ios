@@ -45,13 +45,13 @@ struct LaunchSplashView: View {
         ZStack {
             AppColors.screenBackground.ignoresSafeArea()
 
-            PlaceholderBadgeView(
-                symbolName: "app.fill",
-                title: "Logo Placeholder",
-                subtitle: "启动 Logo 占位",
-                size: 168
-            )
+            Image("LaunchLogo")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 191)
+                .accessibilityLabel("Fun Card")
         }
+        .ignoresSafeArea()
     }
 }
 
