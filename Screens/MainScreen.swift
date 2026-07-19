@@ -152,7 +152,7 @@ final class TimetableViewModel {
         guard let config = activeConfig else { return "第1周" }
         switch weekDisplayState(for: Date(), semesterStartMonday: config.semesterStartMonday) {
         case .beforeStart:
-            return "未开学"
+            return "学期未开始"
         case .afterEnd:
             return "学期已结束"
         case .inSemester(let week):
@@ -546,8 +546,6 @@ struct BlankScheduleView: View {
                             activeSheet = .createCourse
                         }
                     )
-                    .opacity(isOutsideSemesterRange ? 0 : 1)
-                    .allowsHitTesting(!isOutsideSemesterRange)
                 },
                 bodyContent: {
                     timetableContent(layout: layout)
@@ -559,7 +557,7 @@ struct BlankScheduleView: View {
             case .createCourse:
                 CreateANewCourseView(
                     mode: .create,
-                    currentWeek: scheduleViewModel.selectedWeek,
+                    currentWeek: courseEditorWeek,
                     onSave: { course in
                         scheduleViewModel.addCourse(course)
                     },
@@ -586,6 +584,10 @@ struct BlankScheduleView: View {
         scheduleViewModel.selectedWeek < 1 || scheduleViewModel.selectedWeek > scheduleViewModel.totalWeeks
     }
 
+    private var courseEditorWeek: Int {
+        min(scheduleViewModel.totalWeeks, max(1, scheduleViewModel.selectedWeek))
+    }
+
     @ViewBuilder
     private func timetableContent(layout: TimetableLayoutMetrics) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -600,7 +602,6 @@ struct BlankScheduleView: View {
             .frame(width: layout.pageWidth, height: 40)
             .padding(.top, 15)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .opacity(isOutsideSemesterRange ? 0 : 1)
 
             ScheduleFeatureBody(
                 contentWidth: layout.pageWidth,

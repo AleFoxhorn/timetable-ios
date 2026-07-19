@@ -47,11 +47,9 @@ struct ScheduleScreen: View {
                             },
                             onRightAction: {
                                 viewModel.clearFlippedCourseCard()
-                                activeSheet = .createCourse(defaultWeek: viewModel.selectedWeek)
+                                activeSheet = .createCourse(defaultWeek: courseEditorWeek)
                             }
                         )
-                        .opacity(isOutsideSemesterRange ? 0 : 1)
-                        .allowsHitTesting(!isOutsideSemesterRange)
                     },
                     bodyContent: {
                         timetableContent(layout: layout)
@@ -116,10 +114,10 @@ struct ScheduleScreen: View {
         }
         .fullScreenCover(item: activeSheetBinding, onDismiss: handleSheetDismissed) { sheet in
             switch sheet {
-            case .createCourse:
+            case .createCourse(let defaultWeek):
                 CreateANewCourseView(
                     mode: .create,
-                    currentWeek: viewModel.selectedWeek,
+                    currentWeek: defaultWeek,
                     onSave: { course in
                         viewModel.addCourse(course)
                     },
@@ -179,6 +177,10 @@ struct ScheduleScreen: View {
         viewModel.selectedWeek < 1 || viewModel.selectedWeek > viewModel.totalWeeks
     }
 
+    private var courseEditorWeek: Int {
+        min(viewModel.totalWeeks, max(1, viewModel.selectedWeek))
+    }
+
     @ViewBuilder
     private func timetableContent(layout: TimetableLayoutMetrics) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -193,7 +195,6 @@ struct ScheduleScreen: View {
             .frame(width: layout.pageWidth, height: 40)
             .padding(.top, 15)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .opacity(isOutsideSemesterRange ? 0 : 1)
 
             ScheduleFeatureBody(
                 contentWidth: layout.pageWidth,

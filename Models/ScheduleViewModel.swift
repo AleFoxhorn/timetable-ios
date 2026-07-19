@@ -53,7 +53,7 @@ import Foundation
 
     var selectedWeekTitle: String {
         if selectedWeek < 1 {
-            return "未开学"
+            return "学期未开始"
         }
         if selectedWeek > totalWeeks {
             return "学期已结束"
@@ -658,7 +658,7 @@ import Foundation
 
     private func generateInstances(
         for course: Course,
-        preservedIDs: [CourseCardInstance.StableKey: UUID] = [:]
+        preservedIDs: [CourseCardInstance.StableKey: UUID]
     ) -> [CourseCardInstance] {
         course.weeks.sorted().map { week in
             let instance = CourseCardInstance(
@@ -679,6 +679,10 @@ import Foundation
             )
             return instance
         }
+    }
+
+    private func generateInstances(for course: Course) -> [CourseCardInstance] {
+        generateInstances(for: course, preservedIDs: [:])
     }
 
     private func removeCourseCascade(courseID: UUID) {

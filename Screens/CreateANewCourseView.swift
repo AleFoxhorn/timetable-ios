@@ -102,11 +102,18 @@ struct CreateANewCourseView: View {
         self.initialCourse = initialCourse
         self.onSave = onSave
         self.onValidate = onValidate
-        _draft = State(initialValue: initialCourse.map(CourseDraft.init(course:)) ?? CourseDraft())
+        if let initialCourse {
+            _draft = State(initialValue: CourseDraft(course: initialCourse))
+        } else {
+            _draft = State(initialValue: CourseDraft())
+        }
     }
 
     private var initialDraft: CourseDraft {
-        initialCourse.map(CourseDraft.init(course:)) ?? CourseDraft()
+        if let initialCourse {
+            return CourseDraft(course: initialCourse)
+        }
+        return CourseDraft()
     }
 
     private var hasUnsavedChanges: Bool {
