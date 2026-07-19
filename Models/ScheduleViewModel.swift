@@ -19,6 +19,7 @@ import Foundation
     var editingTaskText = ""
     var draftTaskCourseCardInstanceID: UUID?
     var draftTaskText = ""
+    var storageErrorMessage: String?
 
     // MARK: - 学期配置
 
@@ -90,7 +91,7 @@ import Foundation
             try persistCourses()
             try persistCourseCardInstances()
         } catch {
-            print("Failed to save courses.json: \(error)")
+            reportStorageFailure(error)
         }
     }
 
@@ -101,7 +102,7 @@ import Foundation
             try persistCourseCardInstances()
             try persistCourseTasks()
         } catch {
-            print("Failed to save courses.json: \(error)")
+            reportStorageFailure(error)
         }
     }
 
@@ -123,7 +124,7 @@ import Foundation
             try persistCourseCardInstances()
             try persistCourseTasks()
         } catch {
-            print("Failed to save courses.json: \(error)")
+            reportStorageFailure(error)
         }
     }
 
@@ -134,7 +135,7 @@ import Foundation
             try persistCourseCardInstances()
             try persistCourseTasks()
         } catch {
-            print("Failed to save courses.json: \(error)")
+            reportStorageFailure(error)
         }
     }
 
@@ -168,7 +169,7 @@ import Foundation
             try persistCourseCardInstances()
             try persistCourseTasks()
         } catch {
-            print("Failed to save courses.json: \(error)")
+            reportStorageFailure(error)
         }
     }
 
@@ -178,7 +179,7 @@ import Foundation
         do {
             try persistEvents()
         } catch {
-            print("Failed to save events.json: \(error)")
+            reportStorageFailure(error)
         }
     }
 
@@ -189,7 +190,7 @@ import Foundation
         do {
             try persistEvents()
         } catch {
-            print("Failed to save events.json: \(error)")
+            reportStorageFailure(error)
         }
     }
 
@@ -202,7 +203,7 @@ import Foundation
         do {
             try persistEvents()
         } catch {
-            print("Failed to save events.json: \(error)")
+            reportStorageFailure(error)
         }
     }
 
@@ -220,7 +221,7 @@ import Foundation
         do {
             try persistEvents()
         } catch {
-            print("Failed to save events.json: \(error)")
+            reportStorageFailure(error)
         }
     }
 
@@ -458,7 +459,7 @@ import Foundation
         do {
             try persistCourseTasks()
         } catch {
-            print("Failed to save course_tasks.json: \(error)")
+            reportStorageFailure(error)
         }
 
         draftTaskText = ""
@@ -493,7 +494,7 @@ import Foundation
         do {
             try persistCourseTasks()
         } catch {
-            print("Failed to save course_tasks.json: \(error)")
+            reportStorageFailure(error)
         }
     }
 
@@ -504,8 +505,12 @@ import Foundation
         do {
             try persistCourseTasks()
         } catch {
-            print("Failed to save course_tasks.json: \(error)")
+            reportStorageFailure(error)
         }
+    }
+
+    func dismissStorageError() {
+        storageErrorMessage = nil
     }
 
     private func loadCourses() {
@@ -581,6 +586,11 @@ import Foundation
         encoder.dateEncodingStrategy = .iso8601
         let data = try encoder.encode(events)
         try data.write(to: eventsStorageURL, options: [.atomic])
+    }
+
+    private func reportStorageFailure(_ error: Error) {
+        print("Failed to save schedule data: \(error)")
+        storageErrorMessage = "保存失败，请稍后重试"
     }
 
     private func sortEvents() {

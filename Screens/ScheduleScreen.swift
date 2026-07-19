@@ -104,6 +104,15 @@ struct ScheduleScreen: View {
                 }
 
                 TaskListOverlay(viewModel: viewModel)
+
+                if let storageErrorMessage = viewModel.storageErrorMessage {
+                    InputReminderOverlay(message: storageErrorMessage)
+                        .onAppear {
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                                viewModel.dismissStorageError()
+                            }
+                        }
+                }
             }
             .transaction { transaction in
                 if suppressLayoutAnimations {

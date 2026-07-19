@@ -1,6 +1,9 @@
 import SwiftUI
 
 struct ScheduleFeatureBody<PagerContent: View>: View {
+    private let privacyURL = URL(string: "https://fun-card.pages.dev/privacy/")
+    private let supportURL = URL(string: "https://fun-card.pages.dev/support/")
+
     let contentWidth: CGFloat
     let leftAxisWidth: CGFloat
     let scheduleAreaHeight: CGFloat
@@ -16,7 +19,26 @@ struct ScheduleFeatureBody<PagerContent: View>: View {
                 .frame(width: contentWidth, height: scheduleAreaHeight)
 
             HStack(spacing: 0) {
-                Color.clear.frame(width: leftAxisWidth)
+                Menu {
+                    if let privacyURL {
+                        Link("隐私政策", destination: privacyURL)
+                    }
+                    if let supportURL {
+                        Link("用户支持", destination: supportURL)
+                    }
+                } label: {
+                    Image(systemName: "info.circle")
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(AppColors.surfacePrimary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .accessibilityLabel("法律与支持")
+                .accessibilityHint("打开隐私政策或用户支持链接")
+                .frame(width: leftAxisWidth, height: 55, alignment: .leading)
+
                 BottomToggleBar(
                     mode: toggleMode,
                     onToggle: onToggle,
