@@ -139,7 +139,7 @@ struct CreateANewCourseView: View {
 
                         inputRow(title: "课程地点", placeholder: "输入课程地点", style: .round, text: $draft.locationRaw)
 
-                        VStack(spacing: 2) {
+                        VStack(spacing: 0) {
                             expandableRow(
                                 title: "课程时段",
                                 selectedValue: draft.selectedTimeSummary,
@@ -153,12 +153,15 @@ struct CreateANewCourseView: View {
                                 }
                             }
 
-                            if expandedSection == .time {
+                            collapsibleArea(
+                                isExpanded: expandedSection == .time,
+                                height: 251
+                            ) {
                                 timeExpandedArea
                             }
                         }
 
-                        VStack(spacing: 2) {
+                        VStack(spacing: 0) {
                             expandableRow(
                                 title: "课程周期",
                                 selectedValue: draft.selectedCycleSummary,
@@ -172,7 +175,10 @@ struct CreateANewCourseView: View {
                                 }
                             }
 
-                            if expandedSection == .cycle {
+                            collapsibleArea(
+                                isExpanded: expandedSection == .cycle,
+                                height: 210
+                            ) {
                                 cycleExpandedArea
                             }
                         }
@@ -302,6 +308,22 @@ struct CreateANewCourseView: View {
             onTap: action
         )
         .frame(maxWidth: .infinity)
+    }
+
+    private func collapsibleArea<Content: View>(
+        isExpanded: Bool,
+        height: CGFloat,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        content()
+            .padding(.top, 2)
+            .frame(
+                height: isExpanded ? height + 2 : 0,
+                alignment: .top
+            )
+            .clipped()
+            .allowsHitTesting(isExpanded)
+            .accessibilityHidden(!isExpanded)
     }
 
     private var timeExpandedArea: some View {

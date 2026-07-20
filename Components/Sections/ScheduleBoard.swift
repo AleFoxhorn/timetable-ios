@@ -75,21 +75,10 @@ struct WeekPage<BoardContent: View>: View {
     }
 
     var body: some View {
-        if week < 1 || week > totalWeeks {
-            ScheduleBoard(
-                leftAxisWidth: leftAxisWidth,
-                scheduleAreaHeight: scheduleAreaHeight,
-                boardWidth: boardWidth,
-                boardContent: {
-                    EmptyScheduleGrid(
-                        columnWidth: columnWidth,
-                        columnGap: columnGap,
-                        boardWidth: boardWidth,
-                        scheduleAreaHeight: scheduleAreaHeight,
-                        blockHeight: blockHeight
-                    )
-                }
-            )
+        // Weeks 0 and totalWeeks + 1 are the visible before/after-semester
+        // boundary pages. Only the pages beyond those boundaries are black.
+        if week < 0 || week > totalWeeks + 1 {
+            Color.black
             .frame(width: pageWidth, height: scheduleAreaHeight)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
