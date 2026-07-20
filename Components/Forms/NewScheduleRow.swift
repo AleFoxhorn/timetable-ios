@@ -33,6 +33,17 @@ struct NewScheduleRow: View {
     /// 点击行时触发，后续对接跳转/输入逻辑
     let onTap: () -> Void
 
+    @State private var isPressed = false
+
+    private var isPicker: Bool {
+        switch variant {
+        case .v4_pickerRound, .v6_pickerTop:
+            return true
+        default:
+            return false
+        }
+    }
+
     // MARK: - Layout helpers
 
     // 圆角值：(topLeading, topTrailing, bottomLeading, bottomTrailing)
@@ -58,7 +69,7 @@ struct NewScheduleRow: View {
         rowContent
             .frame(maxWidth: .infinity)
             .frame(height: rowHeight)
-            .background(Color.white)
+            .background(isPicker && isPressed ? AppColors.dateButtonUnselected : Color.white)
             .clipShape(
                 UnevenRoundedRectangle(
                     topLeadingRadius: corners.tl,
@@ -68,7 +79,17 @@ struct NewScheduleRow: View {
                 )
             )
             .contentShape(Rectangle())
-            .onTapGesture { onTap() }
+            .onLongPressGesture(
+                minimumDuration: 0,
+                maximumDistance: 24,
+                pressing: { pressing in
+                    guard isPicker else { return }
+                    withAnimation(.easeOut(duration: 0.08)) {
+                        isPressed = pressing
+                    }
+                },
+                perform: onTap
+            )
     }
 
     // MARK: - 内容分发

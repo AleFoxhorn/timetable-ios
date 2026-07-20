@@ -25,6 +25,11 @@ struct EventDateSelection: View {
                 )
         )
         .clipShape(RoundedRectangle(cornerRadius: 4.65))
+        .overlay {
+            Color.clear
+                .frame(width: 47, height: 44)
+                .contentShape(Rectangle())
+        }
     }
 }
 

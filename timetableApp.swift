@@ -25,8 +25,8 @@ struct timetableApp: App {
                 }
             }
             .onAppear {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
-                    withAnimation(.easeOut(duration: 0.18)) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.15) {
+                    withAnimation(.easeOut(duration: 0.28)) {
                         showsLaunchSplash = false
                     }
                 }

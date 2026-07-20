@@ -15,6 +15,13 @@ struct DateSelection: View {
                     .stroke(AppColors.borderPrimary, lineWidth: 1)
             )
             .clipShape(RoundedRectangle(cornerRadius: 4.65))
+            // Preserve the 39pt visual cell while providing Apple's recommended
+            // minimum touch target for the surrounding selector gesture.
+            .overlay {
+                Color.clear
+                    .frame(width: 47, height: 44)
+                    .contentShape(Rectangle())
+            }
     }
 }
 

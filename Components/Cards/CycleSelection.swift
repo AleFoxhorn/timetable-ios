@@ -15,6 +15,11 @@ struct CycleSelection: View {
                     .stroke(AppColors.borderPrimary, lineWidth: 1)
             )
             .clipShape(RoundedRectangle(cornerRadius: 4.65))
+            .overlay {
+                Color.clear
+                    .frame(width: 47, height: 44)
+                    .contentShape(Rectangle())
+            }
     }
 }
 

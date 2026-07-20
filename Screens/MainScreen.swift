@@ -618,10 +618,15 @@ struct BlankScheduleView: View {
                             scheduleViewModel.selectWeek(week)
                         },
                         pageContent: { week in
-                            ScheduleBoard(
+                            WeekPage(
+                                week: week,
+                                totalWeeks: scheduleViewModel.totalWeeks,
                                 leftAxisWidth: layout.leftAxisWidth,
                                 scheduleAreaHeight: layout.scheduleAreaHeight,
                                 boardWidth: layout.boardWidth,
+                                columnWidth: layout.columnWidth,
+                                columnGap: layout.columnGap,
+                                blockHeight: layout.blockHeight,
                                 boardContent: {
                                     EmptyScheduleGrid(
                                         columnWidth: layout.columnWidth,

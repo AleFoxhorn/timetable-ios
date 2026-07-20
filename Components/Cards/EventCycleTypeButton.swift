@@ -15,6 +15,11 @@ struct EventCycleTypeButton: View {
                     .stroke(AppColors.borderPrimary, lineWidth: isSelected ? 0 : 1)
             )
             .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay {
+                Color.clear
+                    .frame(width: 83, height: 44)
+                    .contentShape(Rectangle())
+            }
     }
 }
 

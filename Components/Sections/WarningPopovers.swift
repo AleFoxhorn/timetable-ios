@@ -212,6 +212,11 @@ private struct ButtonRow: View {
                 .font(.custom("MiSans-Regular", size: 15))
                 .foregroundColor(AppColors.textPrimary)
                 .frame(width: width, height: 40)
+                .overlay {
+                    Color.clear
+                        .frame(width: width, height: 44)
+                        .contentShape(Rectangle())
+                }
         }
         .buttonStyle(.plain)
         .background(AppColors.surfacePrimary)
