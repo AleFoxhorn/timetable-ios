@@ -4,6 +4,7 @@ struct DateCell: View {
     let weekday: String
     let day: Int
     let isToday: Bool
+    var width: CGFloat = 45
 
     var body: some View {
         VStack(spacing: 1) {
@@ -16,7 +17,7 @@ struct DateCell: View {
         }
         .padding(.top, 8)
         .padding(.bottom, 5)
-        .frame(width: 45, height: 35)
+        .frame(width: width, height: 35)
         .background(isToday ? AppColors.textOnDark : Color.clear)
         .clipShape(RoundedRectangle(cornerRadius: 5))
     }

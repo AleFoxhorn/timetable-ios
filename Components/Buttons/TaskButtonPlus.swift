@@ -14,8 +14,10 @@ struct TaskButtonPlus: View {
                     .foregroundColor(AppColors.surfacePrimary)
             }
             .frame(width: AppSpacing.taskActionButtonSize, height: AppSpacing.taskActionButtonSize)
+            .frame(width: 44, height: 44)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("添加任务")
     }
 }
 

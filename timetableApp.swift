@@ -9,10 +9,27 @@ import SwiftUI
 
 @main
 struct timetableApp: App {
+    @State private var showsLaunchSplash = true
+
     var body: some Scene {
         WindowGroup {
-            NavigationStack {
+            ZStack {
+                AppColors.screenBackground.ignoresSafeArea()
+
                 MainScreen()
+
+                if showsLaunchSplash {
+                    LaunchSplashView()
+                        .transition(.opacity)
+                        .zIndex(1)
+                }
+            }
+            .onAppear {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.15) {
+                    withAnimation(.easeOut(duration: 0.28)) {
+                        showsLaunchSplash = false
+                    }
+                }
             }
         }
     }

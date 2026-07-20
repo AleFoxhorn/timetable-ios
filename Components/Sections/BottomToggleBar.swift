@@ -18,6 +18,7 @@ struct BottomToggleBar: View {
 
     /// 圆形+按钮点击回调（跳转添加事项界面）
     let onAdd: () -> Void
+    var width: CGFloat = 321
 
     var body: some View {
         ZStack {
@@ -52,8 +53,9 @@ struct BottomToggleBar: View {
                     }
                 }
             }
-            .frame(width: 321, height: 55)
+            .frame(width: width, height: 55)
             .buttonStyle(.plain)
+            .accessibilityLabel(mode == .courses ? "切换到事项" : "切换到课程")
 
             if mode == .events {
                 HStack {
@@ -72,11 +74,13 @@ struct BottomToggleBar: View {
                                         .frame(width: 19, height: 2.714)
                                 }
                             }
+                            .frame(width: 44, height: 44)
                     }
                     .buttonStyle(.plain)
-                        .padding(.trailing, 12)
+                    .accessibilityLabel("新建事项")
+                    .padding(.trailing, 5.5)
                 }
-                .frame(width: 321)
+                .frame(width: width)
             }
         }
     }

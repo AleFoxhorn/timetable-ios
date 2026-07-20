@@ -24,6 +24,11 @@ struct EditCourseSelectButtonCell: View {
                 .foregroundColor(AppColors.textPrimary)
                 .frame(width: width)
                 .frame(maxHeight: .infinity)
+                .overlay {
+                    Color.clear
+                        .frame(width: width, height: 44)
+                        .contentShape(Rectangle())
+                }
         }
         .buttonStyle(.plain)
         .background(AppColors.surfacePrimary)

@@ -20,6 +20,19 @@ struct CircleIconButton: View {
 
     var body: some View {
         Button(action: action) { label }
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+            .accessibilityLabel(accessibilityTitle)
+    }
+
+    private var accessibilityTitle: String {
+        switch style {
+        case .goBack: return "返回"
+        case .confirm: return "确认"
+        case .quit: return "取消"
+        case .createCalendar: return "新建课表"
+        case .createSchedule: return "新建课程"
+        }
     }
 
     @ViewBuilder
@@ -54,6 +67,7 @@ struct CircleIconButton: View {
                 .resizable()
                 .renderingMode(.original)
                 .frame(width: 27, height: 33)
+                .offset(y: 3)
 
         case .createSchedule:
             Image("addnewschadulebutton")

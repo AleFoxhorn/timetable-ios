@@ -45,8 +45,8 @@ enum AppSpacing {
     /// `edittaskblank` 新增入口行高度
     static let taskAddRowHeight: CGFloat = 46
 
-    /// `edittaskblank` 空白行宽度
-    static let taskAddRowWidth: CGFloat = 220
+    /// `edittaskblank` 空白行宽度，需要与任务浮层内层宽度一致以贴齐右边缘
+    static let taskAddRowWidth: CGFloat = 222
 
     /// 任务文本左内边距
     static let taskTextLeading: CGFloat = 17
@@ -68,4 +68,32 @@ enum AppSpacing {
 
     /// 任务行之间的描边重叠量
     static let taskRowOverlap: CGFloat = -1
+}
+
+struct TimetableLayoutMetrics {
+    static let maxCanvasWidth: CGFloat = 393
+    static let trailingInset: CGFloat = 15
+
+    let canvasWidth: CGFloat
+
+    let leftAxisWidth: CGFloat = 57
+    let columnGap: CGFloat = 1
+    let scheduleAreaHeight: CGFloat = 603
+    let blockHeight: CGFloat = 191
+
+    init(availableWidth: CGFloat) {
+        canvasWidth = min(max(availableWidth, 0), Self.maxCanvasWidth)
+    }
+
+    var pageWidth: CGFloat {
+        max(canvasWidth - Self.trailingInset, 0)
+    }
+
+    var boardWidth: CGFloat {
+        max(pageWidth - leftAxisWidth, 0)
+    }
+
+    var columnWidth: CGFloat {
+        max((boardWidth - columnGap * 6) / 7, 0)
+    }
 }

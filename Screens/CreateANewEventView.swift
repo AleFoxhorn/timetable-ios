@@ -122,7 +122,6 @@ struct EventEditorScreen: View {
     @State private var isTimeExpanded: Bool
     @State private var showUnsavedDialog = false
     @State private var reminderMessage: String?
-    @State private var validationMessage: String?
     @State private var activeTimeField: EventTimeField?
 
     private let weekDates: [Date]
@@ -222,6 +221,9 @@ struct EventEditorScreen: View {
                         onCancel: { showUnsavedDialog = false },
                         onConfirmExit: {
                             showUnsavedDialog = false
+                            UIView.performWithoutAnimation {
+                                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                            }
                             dismiss()
                         }
                     )
@@ -240,21 +242,7 @@ struct EventEditorScreen: View {
             .presentationDetents([.height(280)])
             .presentationDragIndicator(.visible)
         }
-        .alert(validationMessage ?? "", isPresented: validationAlertBinding) {
-            Button("确定", role: .cancel) {}
-        }
         .presentationBackground(AppColors.screenBackground)
-    }
-
-    private var validationAlertBinding: Binding<Bool> {
-        Binding(
-            get: { validationMessage != nil },
-            set: { newValue in
-                if !newValue {
-                    validationMessage = nil
-                }
-            }
-        )
     }
 
     @ViewBuilder
@@ -431,6 +419,9 @@ struct EventEditorScreen: View {
         if hasUnsavedChanges {
             showUnsavedDialog = true
         } else {
+            UIView.performWithoutAnimation {
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            }
             dismiss()
         }
     }
@@ -454,7 +445,7 @@ struct EventEditorScreen: View {
         )
 
         if let message = onValidate(event) {
-            validationMessage = message
+            showReminder(message)
             return
         }
 

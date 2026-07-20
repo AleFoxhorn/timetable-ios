@@ -12,26 +12,32 @@ struct WeekDateBar: View {
 
     /// 一周 7 天数据，固定 7 个元素
     let days: [DayInfo]
+    var leftAxisWidth: CGFloat = 57
+    var boardWidth: CGFloat = 321
+    var columnWidth: CGFloat = 45
+    var columnGap: CGFloat = 1
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 0) {
-            // 月份标签弹性填满 TimeAxis 所占的剩余空间，内容水平居中
             Text(month)
                 .font(.custom("MiSans-Medium", size: 15))
                 .tracking(-1.31)
                 .foregroundColor(AppColors.textOnDark)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
+                .frame(width: leftAxisWidth)
 
-            // 日期格固定 321pt，与右侧主要区域宽度一致
-            HStack(spacing: 1) {
+            HStack(spacing: columnGap) {
                 ForEach(Array(days.enumerated()), id: \.offset) { _, info in
-                    DateCell(weekday: info.weekday, day: info.day, isToday: info.isToday)
+                    DateCell(
+                        weekday: info.weekday,
+                        day: info.day,
+                        isToday: info.isToday,
+                        width: columnWidth
+                    )
                 }
             }
-            .frame(width: 321)
+            .frame(width: boardWidth)
         }
-        // 不设固定外框，由父层施加 trailing padding 控制右端位置
     }
 }
 

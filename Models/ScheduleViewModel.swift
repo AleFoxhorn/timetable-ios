@@ -19,6 +19,7 @@ import Foundation
     var editingTaskText = ""
     var draftTaskCourseCardInstanceID: UUID?
     var draftTaskText = ""
+    var storageErrorMessage: String?
 
     // MARK: - 学期配置
 
@@ -53,7 +54,7 @@ import Foundation
 
     var selectedWeekTitle: String {
         if selectedWeek < 1 {
-            return "未开学"
+            return "学期未开始"
         }
         if selectedWeek > totalWeeks {
             return "学期已结束"
@@ -90,7 +91,7 @@ import Foundation
             try persistCourses()
             try persistCourseCardInstances()
         } catch {
-            print("Failed to save courses.json: \(error)")
+            reportStorageFailure(error)
         }
     }
 
@@ -101,7 +102,7 @@ import Foundation
             try persistCourseCardInstances()
             try persistCourseTasks()
         } catch {
-            print("Failed to save courses.json: \(error)")
+            reportStorageFailure(error)
         }
     }
 
@@ -123,7 +124,7 @@ import Foundation
             try persistCourseCardInstances()
             try persistCourseTasks()
         } catch {
-            print("Failed to save courses.json: \(error)")
+            reportStorageFailure(error)
         }
     }
 
@@ -134,7 +135,7 @@ import Foundation
             try persistCourseCardInstances()
             try persistCourseTasks()
         } catch {
-            print("Failed to save courses.json: \(error)")
+            reportStorageFailure(error)
         }
     }
 
@@ -168,7 +169,7 @@ import Foundation
             try persistCourseCardInstances()
             try persistCourseTasks()
         } catch {
-            print("Failed to save courses.json: \(error)")
+            reportStorageFailure(error)
         }
     }
 
@@ -178,7 +179,7 @@ import Foundation
         do {
             try persistEvents()
         } catch {
-            print("Failed to save events.json: \(error)")
+            reportStorageFailure(error)
         }
     }
 
@@ -189,7 +190,7 @@ import Foundation
         do {
             try persistEvents()
         } catch {
-            print("Failed to save events.json: \(error)")
+            reportStorageFailure(error)
         }
     }
 
@@ -202,7 +203,7 @@ import Foundation
         do {
             try persistEvents()
         } catch {
-            print("Failed to save events.json: \(error)")
+            reportStorageFailure(error)
         }
     }
 
@@ -220,7 +221,7 @@ import Foundation
         do {
             try persistEvents()
         } catch {
-            print("Failed to save events.json: \(error)")
+            reportStorageFailure(error)
         }
     }
 
@@ -243,9 +244,9 @@ import Foundation
         selectedWeek = currentWeek
     }
 
-    var visibleCourseCards: [VisibleCourseCard] {
+    func courseCards(for week: Int) -> [VisibleCourseCard] {
         courseCardInstances
-            .filter { $0.week == selectedWeek }
+            .filter { $0.week == week }
             .sorted { lhs, rhs in
                 if lhs.weekday != rhs.weekday {
                     return lhs.weekday < rhs.weekday
@@ -266,9 +267,9 @@ import Foundation
             }
     }
 
-    var visibleEvents: [ScheduleEvent] {
+    func events(for week: Int) -> [ScheduleEvent] {
         events
-            .filter { $0.weeks.contains(selectedWeek) }
+            .filter { $0.weeks.contains(week) }
             .sorted(by: eventSort)
     }
 
@@ -305,7 +306,24 @@ import Foundation
             return "时间冲突"
         }
 
-        if hasConflict(withCoursesFor: event) || hasConflict(withEventsFor: event, excluding: eventID) {
+        if hasConflict(withEventsFor: event, excluding: eventID) {
+            return "时间冲突"
+        }
+
+        return nil
+    }
+
+    func validationMessage(for course: Course, excluding courseID: UUID? = nil) -> String? {
+        let trimmedName = course.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty else {
+            return "请输入课程/事项名称"
+        }
+
+        guard course.startSlot <= course.endSlot else {
+            return "时间冲突"
+        }
+
+        if hasConflict(withCoursesFor: course, excluding: courseID) {
             return "时间冲突"
         }
 
@@ -355,13 +373,16 @@ import Foundation
     }
 
     func selectPreviousWeek() {
-        clearFlippedCourseCard()
-        selectedWeek = max(0, selectedWeek - 1)
+        selectWeek(selectedWeek - 1)
     }
 
     func selectNextWeek() {
+        selectWeek(selectedWeek + 1)
+    }
+
+    func selectWeek(_ week: Int) {
         clearFlippedCourseCard()
-        selectedWeek = min(totalWeeks + 1, selectedWeek + 1)
+        selectedWeek = min(totalWeeks + 1, max(0, week))
     }
 
     func course(for id: UUID) -> Course? {
@@ -438,7 +459,7 @@ import Foundation
         do {
             try persistCourseTasks()
         } catch {
-            print("Failed to save course_tasks.json: \(error)")
+            reportStorageFailure(error)
         }
 
         draftTaskText = ""
@@ -473,7 +494,7 @@ import Foundation
         do {
             try persistCourseTasks()
         } catch {
-            print("Failed to save course_tasks.json: \(error)")
+            reportStorageFailure(error)
         }
     }
 
@@ -484,8 +505,12 @@ import Foundation
         do {
             try persistCourseTasks()
         } catch {
-            print("Failed to save course_tasks.json: \(error)")
+            reportStorageFailure(error)
         }
+    }
+
+    func dismissStorageError() {
+        storageErrorMessage = nil
     }
 
     private func loadCourses() {
@@ -563,6 +588,11 @@ import Foundation
         try data.write(to: eventsStorageURL, options: [.atomic])
     }
 
+    private func reportStorageFailure(_ error: Error) {
+        print("Failed to save schedule data: \(error)")
+        storageErrorMessage = "保存失败，请稍后重试"
+    }
+
     private func sortEvents() {
         events.sort(by: eventSort)
     }
@@ -577,22 +607,6 @@ import Foundation
         return lhs.endMinutes < rhs.endMinutes
     }
 
-    private func hasConflict(withCoursesFor event: ScheduleEvent) -> Bool {
-        courses.contains { course in
-            let sharedWeeks = Set(course.weeks).intersection(event.weeks)
-            guard !sharedWeeks.isEmpty, course.weekday == event.weekday else { return false }
-
-            let courseStart = startMinutes(for: course.startSlot)
-            let courseEnd = endMinutes(for: course.endSlot)
-            return ScheduleEvent.overlaps(
-                startMinutes: event.startMinutes,
-                endMinutes: event.endMinutes,
-                otherStartMinutes: courseStart,
-                otherEndMinutes: courseEnd
-            )
-        }
-    }
-
     private func hasConflict(withEventsFor event: ScheduleEvent, excluding eventID: UUID?) -> Bool {
         events.contains { existingEvent in
             guard existingEvent.id != eventID else { return false }
@@ -605,6 +619,16 @@ import Foundation
                 otherStartMinutes: existingEvent.startMinutes,
                 otherEndMinutes: existingEvent.endMinutes
             )
+        }
+    }
+
+    private func hasConflict(withCoursesFor course: Course, excluding courseID: UUID?) -> Bool {
+        courses.contains { existingCourse in
+            guard existingCourse.id != courseID else { return false }
+            let sharedWeeks = Set(existingCourse.weeks).intersection(course.weeks)
+            guard !sharedWeeks.isEmpty, existingCourse.weekday == course.weekday else { return false }
+
+            return max(existingCourse.startSlot, course.startSlot) <= min(existingCourse.endSlot, course.endSlot)
         }
     }
 
@@ -644,7 +668,7 @@ import Foundation
 
     private func generateInstances(
         for course: Course,
-        preservedIDs: [CourseCardInstance.StableKey: UUID] = [:]
+        preservedIDs: [CourseCardInstance.StableKey: UUID]
     ) -> [CourseCardInstance] {
         course.weeks.sorted().map { week in
             let instance = CourseCardInstance(
@@ -665,6 +689,10 @@ import Foundation
             )
             return instance
         }
+    }
+
+    private func generateInstances(for course: Course) -> [CourseCardInstance] {
+        generateInstances(for: course, preservedIDs: [:])
     }
 
     private func removeCourseCascade(courseID: UUID) {

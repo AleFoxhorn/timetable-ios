@@ -44,6 +44,7 @@ struct TopHeader: View {
             rightButton
         }
         .padding(.horizontal, AppSpacing.topHeaderHorizontalPadding)
+        .frame(height: 27)
     }
 
     // MARK: - Left button
@@ -70,7 +71,7 @@ struct TopHeader: View {
         case .preview, .newschedule:
             CircleIconButton(style: .confirm, action: onRightAction)
         case .buildnewsheet, .choosethefirstweek:
-            Color.clear.frame(width: 27, height: 27)
+            Color.clear.frame(width: 44, height: 44)
         }
     }
 }

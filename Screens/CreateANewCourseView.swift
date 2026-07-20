@@ -83,6 +83,7 @@ struct CreateANewCourseView: View {
     let currentWeek: Int
     let initialCourse: Course?
     let onSave: (Course) -> Void
+    let onValidate: (Course) -> String?
 
     @State private var draft: CourseDraft
     @State private var expandedSection: ExpandedEditorSection?
@@ -93,17 +94,26 @@ struct CreateANewCourseView: View {
         mode: CourseEditorMode,
         currentWeek: Int,
         initialCourse: Course? = nil,
-        onSave: @escaping (Course) -> Void
+        onSave: @escaping (Course) -> Void,
+        onValidate: @escaping (Course) -> String? = { _ in nil }
     ) {
         self.mode = mode
         self.currentWeek = currentWeek
         self.initialCourse = initialCourse
         self.onSave = onSave
-        _draft = State(initialValue: initialCourse.map(CourseDraft.init(course:)) ?? CourseDraft())
+        self.onValidate = onValidate
+        if let initialCourse {
+            _draft = State(initialValue: CourseDraft(course: initialCourse))
+        } else {
+            _draft = State(initialValue: CourseDraft())
+        }
     }
 
     private var initialDraft: CourseDraft {
-        initialCourse.map(CourseDraft.init(course:)) ?? CourseDraft()
+        if let initialCourse {
+            return CourseDraft(course: initialCourse)
+        }
+        return CourseDraft()
     }
 
     private var hasUnsavedChanges: Bool {
@@ -129,36 +139,40 @@ struct CreateANewCourseView: View {
 
                         inputRow(title: "课程地点", placeholder: "输入课程地点", style: .round, text: $draft.locationRaw)
 
-                        VStack(spacing: 2) {
+                        VStack(spacing: expandedSection == .time ? 2 : 0) {
                             expandableRow(
                                 title: "课程时段",
                                 selectedValue: draft.selectedTimeSummary,
-                                isExpanded: expandedSection == .time,
-                                variant: expandedSection == .time
-                                    ? .v6_pickerTop(label: "课程时段", selectedValue: draft.selectedTimeSummary == "未选择" ? nil : draft.selectedTimeSummary)
-                                    : .v4_pickerRound(label: "课程时段", selectedValue: draft.selectedTimeSummary == "未选择" ? nil : draft.selectedTimeSummary)
+                                isExpanded: expandedSection == .time
                             ) {
-                                expandedSection = expandedSection == .time ? nil : .time
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    expandedSection = expandedSection == .time ? nil : .time
+                                }
                             }
 
-                            if expandedSection == .time {
+                            expandingPanel(
+                                isExpanded: expandedSection == .time,
+                                height: 251
+                            ) {
                                 timeExpandedArea
                             }
                         }
 
-                        VStack(spacing: 2) {
+                        VStack(spacing: expandedSection == .cycle ? 2 : 0) {
                             expandableRow(
                                 title: "课程周期",
                                 selectedValue: draft.selectedCycleSummary,
-                                isExpanded: expandedSection == .cycle,
-                                variant: expandedSection == .cycle
-                                    ? .v6_pickerTop(label: "课程周期", selectedValue: draft.selectedCycleSummary == "未选择" ? nil : draft.selectedCycleSummary)
-                                    : .v4_pickerRound(label: "课程周期", selectedValue: draft.selectedCycleSummary == "未选择" ? nil : draft.selectedCycleSummary)
+                                isExpanded: expandedSection == .cycle
                             ) {
-                                expandedSection = expandedSection == .cycle ? nil : .cycle
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    expandedSection = expandedSection == .cycle ? nil : .cycle
+                                }
                             }
 
-                            if expandedSection == .cycle {
+                            expandingPanel(
+                                isExpanded: expandedSection == .cycle,
+                                height: 210
+                            ) {
                                 cycleExpandedArea
                             }
                         }
@@ -179,6 +193,9 @@ struct CreateANewCourseView: View {
                         onCancel: { showUnsavedDialog = false },
                         onConfirmExit: {
                             showUnsavedDialog = false
+                            UIView.performWithoutAnimation {
+                                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                            }
                             dismiss()
                         }
                     )
@@ -196,6 +213,9 @@ struct CreateANewCourseView: View {
         if hasUnsavedChanges {
             showUnsavedDialog = true
         } else {
+            UIView.performWithoutAnimation {
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            }
             dismiss()
         }
     }
@@ -210,6 +230,12 @@ struct CreateANewCourseView: View {
             showReminder("请选择课程时段！")
             return
         }
+
+        if let message = onValidate(course) {
+            showReminder(message)
+            return
+        }
+
         onSave(course)
         dismiss()
     }
@@ -268,14 +294,33 @@ struct CreateANewCourseView: View {
         title: String,
         selectedValue: String,
         isExpanded: Bool,
-        variant: NewScheduleRow.Variant,
         action: @escaping () -> Void
     ) -> some View {
-        NewScheduleRow(
-            variant: variant,
+        StablePickerRow(
+            title: title,
+            selectedValue: selectedValue,
+            isExpanded: isExpanded,
             onTap: action
         )
         .frame(maxWidth: .infinity)
+    }
+
+    private func expandingPanel<Content: View>(
+        isExpanded: Bool,
+        height: CGFloat,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        ZStack(alignment: .topLeading) {
+            content()
+                .frame(width: 356, height: height, alignment: .topLeading)
+                .transaction { transaction in
+                    transaction.animation = nil
+                }
+        }
+        .frame(width: 356, height: isExpanded ? height : 0, alignment: .topLeading)
+        .clipped()
+        .allowsHitTesting(isExpanded)
+        .accessibilityHidden(!isExpanded)
     }
 
     private var timeExpandedArea: some View {
@@ -323,6 +368,60 @@ private enum InputRowStyle {
     case first
     case round
     case last
+}
+
+private struct StablePickerRow: View {
+    let title: String
+    let selectedValue: String
+    let isExpanded: Bool
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            HStack(spacing: 0) {
+                Text(title)
+                    .font(.system(size: 16, weight: .regular))
+                    .foregroundColor(.black)
+
+                Spacer()
+
+                HStack(alignment: .bottom, spacing: 3) {
+                    Text(selectedValue)
+                        .font(.custom("MiSans-Regular", size: 16))
+                        .foregroundColor(.black)
+                    Image(systemName: "arrowtriangle.down.fill")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 12, height: 12)
+                        .foregroundColor(.black)
+                }
+            }
+            .padding(.leading, 37)
+            .padding(.trailing, 36)
+            .frame(maxWidth: .infinity)
+            .frame(height: 65)
+        }
+        .buttonStyle(StablePickerButtonStyle(isExpanded: isExpanded))
+    }
+}
+
+private struct StablePickerButtonStyle: ButtonStyle {
+    let isExpanded: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(configuration.isPressed ? AppColors.dateButtonUnselected : Color.white)
+            .clipShape(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 15,
+                    bottomLeadingRadius: isExpanded ? 2 : 15,
+                    bottomTrailingRadius: isExpanded ? 2 : 15,
+                    topTrailingRadius: 15
+                )
+            )
+            .contentShape(Rectangle())
+            .animation(.easeInOut(duration: 0.2), value: isExpanded)
+    }
 }
 
 private struct SingleWeekdaySelector: View {
