@@ -376,53 +376,51 @@ private struct StablePickerRow: View {
     let isExpanded: Bool
     let onTap: () -> Void
 
-    @State private var isPressed = false
-
     var body: some View {
-        HStack(spacing: 0) {
-            Text(title)
-                .font(.system(size: 16, weight: .regular))
-                .foregroundColor(.black)
-
-            Spacer()
-
-            HStack(alignment: .bottom, spacing: 3) {
-                Text(selectedValue)
-                    .font(.custom("MiSans-Regular", size: 16))
+        Button(action: onTap) {
+            HStack(spacing: 0) {
+                Text(title)
+                    .font(.system(size: 16, weight: .regular))
                     .foregroundColor(.black)
-                Image(systemName: "arrowtriangle.down.fill")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 12, height: 12)
-                    .foregroundColor(.black)
-            }
-        }
-        .padding(.leading, 37)
-        .padding(.trailing, 36)
-        .frame(maxWidth: .infinity)
-        .frame(height: 65)
-        .background(isPressed ? AppColors.dateButtonUnselected : Color.white)
-        .clipShape(
-            UnevenRoundedRectangle(
-                topLeadingRadius: 15,
-                bottomLeadingRadius: isExpanded ? 2 : 15,
-                bottomTrailingRadius: isExpanded ? 2 : 15,
-                topTrailingRadius: 15
-            )
-        )
-        .contentShape(Rectangle())
-        .onLongPressGesture(
-            minimumDuration: 0,
-            maximumDistance: 24,
-            pressing: { pressing in
-                withAnimation(.easeOut(duration: 0.08)) {
-                    isPressed = pressing
+
+                Spacer()
+
+                HStack(alignment: .bottom, spacing: 3) {
+                    Text(selectedValue)
+                        .font(.custom("MiSans-Regular", size: 16))
+                        .foregroundColor(.black)
+                    Image(systemName: "arrowtriangle.down.fill")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 12, height: 12)
+                        .foregroundColor(.black)
                 }
-            },
-            perform: onTap
-        )
-        // Keep the stable row and the neighboring panel on the same timeline.
-        .animation(.easeInOut(duration: 0.2), value: isExpanded)
+            }
+            .padding(.leading, 37)
+            .padding(.trailing, 36)
+            .frame(maxWidth: .infinity)
+            .frame(height: 65)
+        }
+        .buttonStyle(StablePickerButtonStyle(isExpanded: isExpanded))
+    }
+}
+
+private struct StablePickerButtonStyle: ButtonStyle {
+    let isExpanded: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(configuration.isPressed ? AppColors.dateButtonUnselected : Color.white)
+            .clipShape(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 15,
+                    bottomLeadingRadius: isExpanded ? 2 : 15,
+                    bottomTrailingRadius: isExpanded ? 2 : 15,
+                    topTrailingRadius: 15
+                )
+            )
+            .contentShape(Rectangle())
+            .animation(.easeInOut(duration: 0.2), value: isExpanded)
     }
 }
 
